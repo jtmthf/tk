@@ -12,6 +12,7 @@ import { registerEdit } from './commands/edit.ts'
 import { registerList } from './commands/list.ts'
 import { registerLog } from './commands/log.ts'
 import { registerNext } from './commands/next.ts'
+import { registerPlan } from './commands/plan.ts'
 import { registerReview } from './commands/review.ts'
 import { registerSearch } from './commands/search.ts'
 import { registerShow } from './commands/show.ts'
@@ -34,6 +35,7 @@ program
 registerList(program)
 registerShow(program)
 registerNext(program)
+registerPlan(program)
 registerTree(program)
 registerDeps(program)
 registerAdd(program)

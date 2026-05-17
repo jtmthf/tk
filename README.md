@@ -107,6 +107,7 @@ Tasks are stored in a single plain-text file (default: `tasks.tk`). The format i
 | `tk next` | Show the next actionable task (todo with no unmet dependencies) |
 | `tk deps <id>` | Show what blocks this task and what it blocks |
 | `tk search <query>` | Search task titles and log messages |
+| `tk plan [id]` | Compute optimal execution plan: parallel waves + critical path + cycle detection. `--json`, `--dot`, `--mermaid` for alternative output formats |
 
 ### Write Commands
 
@@ -176,12 +177,24 @@ tk edit T2 --add-tags urgent --priority high
 tk edit T2 --remove-deps T1 --add-deps T4
 ```
 
+### Execution Planning
+
+```bash
+tk plan                                    # show full project plan
+tk plan T3                                 # plan to reach T3 specifically
+tk plan --json                             # structured JSON output
+tk plan --dot                              # Graphviz DOT for rendering
+tk plan --mermaid                          # Mermaid diagram for GitHub/Notion
+```
+
+The plan shows tasks grouped into parallel execution waves and highlights the critical path — the longest sequential dependency chain, which is your project's bottleneck. It also detects circular dependencies.
+
 ## Why tk?
 
 - **Plain text** — your tasks live in a file you can read, edit, and version-control
 - **No build step** — runs directly as TypeScript with Node 24+
 - **Agent-friendly** — structured format that LLMs can parse and generate
-- **Dependency-aware** — `tk next` surfaces only actionable work
+- **Dependency-aware** — `tk next` surfaces only actionable work; `tk plan` computes the optimal execution order with cycle detection
 - **Event log** — every status change is recorded with a timestamp
 - **Subtasks** — hierarchical organization without complexity
 

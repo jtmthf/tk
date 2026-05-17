@@ -110,6 +110,23 @@ Status transitions that do NOT log:
 
 `unresolvedDeps()` returns IDs in `deps` where the target task doesn't exist OR its status is not `done`. The `next` command uses this to find actionable tasks (no unresolved deps).
 
+### Execution Planning (`tk plan`)
+
+`tk plan` computes the optimal execution order using dependency graph analysis:
+
+- **Waves (parallel execution)**: tasks are grouped by dependency depth. All tasks in wave N can be started in parallel once waves 0..N-1 are complete. This is computed via Kahn's topological sort algorithm.
+- **Critical path**: the longest sequential chain of non-done tasks through the DAG. This is the bottleneck — it determines the minimum time to complete the project. Computed via dynamic programming on the topological order.
+- **Cycle detection**: `tk plan` automatically detects circular dependencies before attempting to compute a plan. If cycles exist, it reports them and stops. DFS with color marking is used to extract the actual cycle path.
+- **Subgraph mode**: `tk plan <id>` scopes to a single task and its transitive dependencies — "what must I do before T5, and in what order?"
+- **Output formats**: text (default), `--json` (structured data), `--dot` (Graphviz), `--mermaid` (Mermaid diagram for GitHub/Notion/GitLab)
+
+Use `tk plan` when the user wants to understand:
+- What order tasks should be done in
+- What can be done in parallel
+- What's the bottleneck / critical path
+- Whether their dependency graph has cycles
+- How to visualize dependencies
+
 ### Search Scope
 
 `search` matches case-insensitively on task `title` and log entry `message` fields. It does NOT search IDs, tags, or dep lists.
@@ -128,6 +145,7 @@ Each command is documented in full in [references/COMMANDS.md](references/COMMAN
 | `tk tree [id]` | Render the task hierarchy as an indented tree |
 | `tk deps <id> [--json]` | Show what a task depends on and what depends on it |
 | `tk search <query> [--json]` | Full-text search across titles and log messages |
+| `tk plan [id] [--json] [--dot] [--mermaid]` | Compute optimal execution plan (waves + critical path + cycle detection) |
 
 ### Write Commands
 

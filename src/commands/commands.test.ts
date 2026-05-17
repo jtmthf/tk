@@ -8,6 +8,7 @@ import { findById } from '../store.ts'
 import { listTasks } from './list.ts'
 import { showTask } from './show.ts'
 import { nextTask } from './next.ts'
+import { planTask } from './plan.ts'
 import { treeTask } from './tree.ts'
 import { depsTask } from './deps.ts'
 import { searchTasks } from './search.ts'
@@ -970,5 +971,138 @@ describe('init', () => {
     const parsed = parse(content)
     assert.equal(parsed.title, 'Tasks')
     assert.deepEqual(parsed.tasks, [])
+  })
+})
+
+// ─── plan ────────────────────────────────────────────────────────────────────
+
+const PLAN_SAMPLE = `# Plan Test
+
+## Tasks
+
+- [ ] **T1** — Design API
+
+- [ ] **T2** — Implement auth
+  - deps: T1
+
+- [ ] **T3** — Write tests
+  - deps: T1
+
+- [ ] **T4** — Deploy
+  - deps: T2, T3
+
+- [ ] **T5** — Set up CI
+
+## Legend
+[ ] todo · [>] doing · [x] done · [!] blocked · [-] cancelled · [?] needs review
+`
+
+const CYCLE_SAMPLE = `# Cycle Test
+
+## Tasks
+
+- [ ] **T1** — Task A
+  - deps: T2
+
+- [ ] **T2** — Task B
+  - deps: T1
+
+## Legend
+[ ] todo · [>] doing · [x] done · [!] blocked · [-] cancelled · [?] needs review
+`
+
+describe('plan', () => {
+  it('shows "No tasks found." for empty file', () => {
+    const file = makeTmp('# Empty\n\n## Tasks\n\n## Legend')
+    const lines = capture(out => planTask(file, undefined, {}, out))
+    assert.ok(lines.some(l => l.includes('No tasks found')))
+  })
+
+  it('produces text plan with waves and critical path', () => {
+    const file = makeTmp(PLAN_SAMPLE)
+    const lines = capture(out => planTask(file, undefined, {}, out))
+    assert.ok(lines.some(l => l.includes('Execution Plan')))
+    assert.ok(lines.some(l => l.includes('Critical path')))
+    assert.ok(lines.some(l => l.includes('Wave 0 (ready now)'))) // T1, T5
+    assert.ok(lines.some(l => l.includes('Wave 1'))) // T2, T3
+    assert.ok(lines.some(l => l.includes('Wave 2'))) // T4
+  })
+
+  it('produces JSON plan', () => {
+    const file = makeTmp(PLAN_SAMPLE)
+    const lines = capture(out => planTask(file, undefined, { json: true }, out))
+    const data = JSON.parse(lines.join('\n'))
+    assert.equal(data.mode, 'project')
+    assert.equal(data.hasCycles, false)
+    assert.ok(Array.isArray(data.waves))
+    assert.ok(data.waves.length > 0)
+    assert.ok(Array.isArray(data.criticalPath))
+    assert.ok(data.totalTasks > 0)
+  })
+
+  it('produces DOT output', () => {
+    const file = makeTmp(PLAN_SAMPLE)
+    const lines = capture(out => planTask(file, undefined, { dot: true }, out))
+    const dot = lines.join('\n')
+    assert.ok(dot.includes('digraph'))
+    assert.ok(dot.includes('T1 -> T2'))
+    assert.ok(dot.includes('T1 -> T3'))
+    assert.ok(dot.includes('T2 -> T4'))
+    assert.ok(dot.includes('T3 -> T4'))
+  })
+
+  it('produces Mermaid output', () => {
+    const file = makeTmp(PLAN_SAMPLE)
+    const lines = capture(out => planTask(file, undefined, { mermaid: true }, out))
+    const mmd = lines.join('\n')
+    assert.ok(mmd.includes('graph TD'))
+    assert.ok(mmd.includes('T1 --> T2'))
+    assert.ok(mmd.includes('T1 --> T3'))
+    assert.ok(mmd.includes('T2 --> T4'))
+    assert.ok(mmd.includes('T3 --> T4'))
+  })
+
+  it('target mode shows subgraph plan', () => {
+    const file = makeTmp(PLAN_SAMPLE)
+    const lines = capture(out => planTask(file, 'T4', {}, out))
+    assert.ok(lines.some(l => l.includes('Plan to reach T4')))
+    // Should not include T5 (unrelated task)
+    assert.ok(!lines.some(l => l.includes('T5')))
+    assert.ok(lines.some(l => l.includes('T1')))
+    assert.ok(lines.some(l => l.includes('T2')))
+    assert.ok(lines.some(l => l.includes('T3')))
+    assert.ok(lines.some(l => l.includes('T4')))
+  })
+
+  it('target mode with --json returns correct structure', () => {
+    const file = makeTmp(PLAN_SAMPLE)
+    const lines = capture(out => planTask(file, 'T4', { json: true }, out))
+    const data = JSON.parse(lines.join('\n'))
+    assert.equal(data.mode, 'task')
+    assert.equal(data.targetId, 'T4')
+    assert.equal(data.totalTasks, 4)
+  })
+
+  it('detects cycles in text mode', () => {
+    const file = makeTmp(CYCLE_SAMPLE)
+    const lines = capture(out => planTask(file, undefined, {}, out))
+    assert.ok(lines.some(l => l.includes('Cannot compute plan')))
+    assert.ok(lines.some(l => l.includes('circular')))
+    assert.ok(lines.some(l => l.includes('T1')))
+    assert.ok(lines.some(l => l.includes('T2')))
+  })
+
+  it('still produces DOT output even when cycles exist', () => {
+    const file = makeTmp(CYCLE_SAMPLE)
+    const lines = capture(out => planTask(file, undefined, { dot: true }, out))
+    const dot = lines.join('\n')
+    assert.ok(dot.includes('digraph'))
+    assert.ok(dot.includes('Cycle detected'))
+    assert.ok(dot.includes('T1 -> T2'))
+    assert.ok(dot.includes('T2 -> T1'))
+  })
+
+  it('throws when target task not found', () => {
+    assert.throws(() => planTask(makeTmp(PLAN_SAMPLE), 'T99', {}, () => {}), /T99/)
   })
 })

@@ -171,6 +171,60 @@ tasks search failed --json       # JSON output
 
 ---
 
+---
+
+### `tasks plan`
+
+```
+tasks plan [id] [--json] [--dot] [--mermaid]
+```
+
+Computes the optimal execution plan for the project or a specific task. Analyzes the dependency graph to produce:
+
+- **Waves** — parallel execution layers. Tasks in wave N can all be started once waves 0..N-1 are complete. Computed via Kahn's topological sort.
+- **Critical path** — the longest sequential chain of non-done tasks. This is the project bottleneck — it determines minimum completion time. Computed via dynamic programming on the topological order.
+- **Cycle detection** — if the dependency graph contains a circular reference, the plan cannot be computed and the cycle is reported instead.
+
+**Options:**
+- `id` — optional. When provided, scopes the plan to the target task and all its transitive dependencies ("what must I do before T5?").
+- `--json` — output structured JSON with `waves`, `criticalPath`, `hasCycles`, `cycles`, `warnings`, and `totalTasks`.
+- `--dot` — output a Graphviz DOT digraph. Critical path edges are highlighted in red. Useful for `dot -Tsvg > graph.svg`.
+- `--mermaid` — output a Mermaid `graph TD` diagram. Can be pasted into GitHub, GitLab, or Notion for native rendering.
+
+**Text output:**
+```
+## Execution Plan — <project title>
+
+  Critical path: T1 → T3 → T5   (3 tasks)
+
+  ── Wave 0 (ready now) ──────────────────────────────────────
+  [ ] T1 — Design API
+  [>] T2 — Set up CI
+
+  ── Wave 1 ──────────────────────────────────────────────────
+  [ ] T3 — Implement auth               deps: T1
+```
+
+**Cycle output:**
+```
+## Execution Plan — <project title>
+
+  ⚠ Cannot compute plan — circular dependencies detected
+
+  Cycle: T1 → T2 → T1
+```
+
+**Examples:**
+```bash
+tasks plan                                    # full project plan
+tasks plan T5                                 # plan to reach T5
+tasks plan --json                             # structured JSON
+tasks plan --dot                              # Graphviz DOT
+tasks plan --mermaid                          # Mermaid diagram
+```
+
+---
+
 ## Write Commands
 
 ### `tasks add`
