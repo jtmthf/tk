@@ -1,8 +1,9 @@
 import { describe, it } from 'node:test'
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
-import { flatten, findById, unresolvedDeps, load, save } from './store.js'
-import type { Task, TaskFile } from './types.js'
+import { flatten, findById, requireTask, unresolvedDeps, load, save, findDependents, removeTask } from './store.ts'
+import type { Task, TaskFile } from './types.ts'
+import { TaskNotFoundError } from './errors.ts'
 
 function makeTask(overrides: Partial<Task> & Pick<Task, 'id'>): Task {
   return {
@@ -87,6 +88,38 @@ describe('findById', () => {
   })
 })
 
+// ─── requireTask ───────────────────────────────────────────────────────────────
+
+describe('requireTask', () => {
+  it('returns the task when found', () => {
+    const t1 = makeTask({ id: 'T1' })
+    const file = makeFile([t1])
+    assert.equal(requireTask(file, 'T1'), t1)
+  })
+
+  it('throws TaskNotFoundError when id is not found', () => {
+    const file = makeFile([makeTask({ id: 'T1' })])
+    assert.throws(() => requireTask(file, 'T99'), (e) => {
+      assert.ok(e instanceof TaskNotFoundError)
+      assert.equal((e as TaskNotFoundError).id, 'T99')
+      assert.deepEqual((e as TaskNotFoundError).availableIds, ['T1'])
+      return true
+    })
+  })
+
+  it('includes all available IDs in the error', () => {
+    const file = makeFile([
+      makeTask({ id: 'T1' }),
+      makeTask({ id: 'T2' }),
+      makeTask({ id: 'T3' }),
+    ])
+    assert.throws(() => requireTask(file, 'T99'), (e) => {
+      assert.deepEqual((e as TaskNotFoundError).availableIds, ['T1', 'T2', 'T3'])
+      return true
+    })
+  })
+})
+
 // ─── unresolvedDeps ───────────────────────────────────────────────────────────
 
 describe('unresolvedDeps', () => {
@@ -141,12 +174,97 @@ describe('unresolvedDeps', () => {
   })
 })
 
+// ─── findDependents ───────────────────────────────────────────────────────────
+
+describe('findDependents', () => {
+  it('returns empty array when no tasks depend on the id', () => {
+    const file = makeFile([makeTask({ id: 'T1' }), makeTask({ id: 'T2' })])
+    assert.deepEqual(findDependents(file, 'T1'), [])
+  })
+
+  it('finds tasks that list the id in deps', () => {
+    const dep = makeTask({ id: 'T2', deps: ['T1'] })
+    const file = makeFile([makeTask({ id: 'T1' }), dep])
+    assert.deepEqual(findDependents(file, 'T1'), [dep])
+  })
+
+  it('finds multiple dependents', () => {
+    const t2 = makeTask({ id: 'T2', deps: ['T1'] })
+    const t3 = makeTask({ id: 'T3', deps: ['T1'] })
+    const file = makeFile([makeTask({ id: 'T1' }), t2, t3])
+    assert.deepEqual(findDependents(file, 'T1'), [t2, t3])
+  })
+
+  it('finds dependents in subtasks', () => {
+    const sub = makeTask({ id: 'T2', deps: ['T1'] })
+    const parent = makeTask({ id: 'T3', subtasks: [sub] })
+    const file = makeFile([makeTask({ id: 'T1' }), parent])
+    assert.deepEqual(findDependents(file, 'T1'), [sub])
+  })
+})
+
+// ─── removeTask ───────────────────────────────────────────────────────────────
+
+describe('removeTask', () => {
+  it('removes a top-level task', () => {
+    const t1 = makeTask({ id: 'T1' })
+    const t2 = makeTask({ id: 'T2' })
+    const file = makeFile([t1, t2])
+    const removed = removeTask(file, 'T1')
+    assert.equal(removed, t1)
+    assert.equal(file.tasks.length, 1)
+    assert.equal(file.tasks[0]!.id, 'T2')
+  })
+
+  it('removes a subtask', () => {
+    const sub = makeTask({ id: 'T2' })
+    const parent = makeTask({ id: 'T1', subtasks: [sub] })
+    const file = makeFile([parent])
+    const removed = removeTask(file, 'T2')
+    assert.equal(removed, sub)
+    assert.equal(parent.subtasks.length, 0)
+  })
+
+  it('removes a deeply nested subtask', () => {
+    const deep = makeTask({ id: 'T3' })
+    const mid = makeTask({ id: 'T2', subtasks: [deep] })
+    const top = makeTask({ id: 'T1', subtasks: [mid] })
+    const file = makeFile([top])
+    const removed = removeTask(file, 'T3')
+    assert.equal(removed, deep)
+    assert.equal(mid.subtasks.length, 0)
+  })
+
+  it('returns undefined when task not found', () => {
+    const file = makeFile([makeTask({ id: 'T1' })])
+    assert.equal(removeTask(file, 'T99'), undefined)
+  })
+
+  it('removes a task with subtasks (cascade)', () => {
+    const child = makeTask({ id: 'T2' })
+    const parent = makeTask({ id: 'T1', subtasks: [child] })
+    const file = makeFile([parent])
+    const removed = removeTask(file, 'T1')
+    assert.equal(removed, parent)
+    assert.equal(file.tasks.length, 0)
+  })
+})
+
 // ─── load ─────────────────────────────────────────────────────────────────────
 
 describe('load', () => {
-  it('throws when the file does not exist', (t) => {
+  it('creates a default file when it does not exist', (t) => {
     t.mock.method(fs, 'existsSync', () => false)
-    assert.throws(() => load('/nonexistent.tk'), /Task file not found/)
+    const written: Array<{ path: unknown; content: unknown }> = []
+    t.mock.method(fs, 'writeFileSync', (path: unknown, content: unknown) => {
+      written.push({ path, content })
+    })
+    const file = load('/nonexistent.tk')
+    assert.equal(file.title, 'Tasks')
+    assert.deepEqual(file.tasks, [])
+    assert.equal(written.length, 1)
+    assert.equal(written[0]!.path, '/nonexistent.tk')
+    assert.ok(typeof written[0]!.content === 'string' && written[0]!.content!.includes('## Tasks'))
   })
 
   it('reads, parses, and returns the TaskFile', (t) => {

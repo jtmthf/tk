@@ -4,13 +4,14 @@
   "description": "Text-based task format for humans and agents",
   "type": "module",
   "bin": {
-    "tasks": "./dist/index.js"
+    "tk": "./src/index.ts"
+  },
+  "engines": {
+    "node": ">=24"
   },
   "scripts": {
-    "dev": "tsx src/index.ts",
-    "build": "tsup src/index.ts --format esm --target node20 --sourcemap",
     "typecheck": "tsc --noEmit",
-    "test": "node --import tsx/esm --test 'src/**/*.test.ts'"
+    "test": "node --test 'src/**/*.test.ts'"
   },
   "dependencies": {
     "chalk": "^5.4.1",
@@ -18,8 +19,6 @@
   },
   "devDependencies": {
     "@types/node": "^22.0.0",
-    "tsup": "^8.0.0",
-    "tsx": "^4.0.0",
     "typescript": "^5.8.3"
   }
 }

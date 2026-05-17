@@ -1,5 +1,5 @@
-import type { TaskFile, Task, LogEntry, TaskStatus } from './types.js'
-import { STATUS_FROM_MARKER, MARKER_FROM_STATUS } from './types.js'
+import type { TaskFile, Task, LogEntry, TaskStatus } from './types.ts'
+import { STATUS_FROM_MARKER, MARKER_FROM_STATUS } from './types.ts'
 
 // ─── Lexer ───────────────────────────────────────────────────────────────────
 
@@ -11,7 +11,10 @@ interface MetaTagsToken { kind: 'meta_tags'; indent: number; tags: string[] }
 interface MetaBlockedToken { kind: 'meta_blocked'; indent: number; reason: string }
 interface MetaCancelReasonToken { kind: 'meta_cancel_reason'; indent: number; reason: string }
 interface MetaLogHeaderToken { kind: 'meta_log_header'; indent: number }
-interface LogEntryToken { kind: 'log_entry'; indent: number; date: string; message: string }
+interface LogEntryToken { kind: 'log_entry'; indent: number; date: string; message: string; status?: TaskStatus }
+interface MetaPriorityToken { kind: 'meta_priority'; indent: number; priority: 'high' | 'medium' | 'low' }
+interface MetaDueToken { kind: 'meta_due'; indent: number; due: string }
+interface MetaAssigneeToken { kind: 'meta_assignee'; indent: number; assignee: string }
 interface BlankToken { kind: 'blank' }
 
 type Token =
@@ -19,6 +22,7 @@ type Token =
   | MetaDepsToken | MetaTagsToken
   | MetaBlockedToken | MetaCancelReasonToken
   | MetaLogHeaderToken | LogEntryToken
+  | MetaPriorityToken | MetaDueToken | MetaAssigneeToken
   | BlankToken
 
 type IndentedToken = Exclude<Token, H1Token | H2Token | BlankToken>
@@ -29,14 +33,18 @@ function hasIndent(tok: Token): tok is IndentedToken {
 
 const H1_RE = /^# (.+)$/
 const H2_RE = /^## (.+)$/
-// Log entry before task: `- YYYY-MM-DD — message` — must test before TASK_RE
+// Log entry before task: `- YYYY-MM-DD — message [status]` — must test before TASK_RE
 const LOG_ENTRY_RE = /^( *)- (\d{4}-\d{2}-\d{2}) — (.+)$/
+const LOG_ENTRY_STATUS_RE = /^( *)- (\d{4}-\d{2}-\d{2}) — (.+) \[(todo|doing|done|blocked|cancelled|needs-review)\]$/
 const TASK_RE = /^( *)- \[(.)\] \*\*([A-Za-z0-9]+)\*\* — (.+)$/
 const META_DEPS_RE = /^( *)- deps: (.+)$/
 const META_TAGS_RE = /^( *)- tags: (.+)$/
 const META_BLOCKED_RE = /^( *)- blocked: (.+)$/
 const META_CANCEL_REASON_RE = /^( *)- cancelReason: (.+)$/
 const META_LOG_HEADER_RE = /^( *)- log:\s*$/
+const META_PRIORITY_RE = /^( *)- priority: (high|medium|low)$/
+const META_DUE_RE = /^( *)- due: (\d{4}-\d{2}-\d{2})$/
+const META_ASSIGNEE_RE = /^( *)- assignee: (.+)$/
 
 function csvList(s: string): string[] {
   return s.split(',').map((x) => x.trim()).filter(Boolean)
@@ -50,6 +58,9 @@ function lexLine(line: string): Token {
   if ((m = H1_RE.exec(line))) return { kind: 'h1', title: m[1]!.trim() }
   if ((m = H2_RE.exec(line))) return { kind: 'h2', section: m[1]!.trim() }
 
+  if ((m = LOG_ENTRY_STATUS_RE.exec(line)))
+    return { kind: 'log_entry', indent: m[1]!.length, date: m[2]!, message: m[3]!.trim(), status: m[4] as TaskStatus }
+
   if ((m = LOG_ENTRY_RE.exec(line)))
     return { kind: 'log_entry', indent: m[1]!.length, date: m[2]!, message: m[3]!.trim() }
 
@@ -62,6 +73,9 @@ function lexLine(line: string): Token {
   if ((m = META_LOG_HEADER_RE.exec(line))) return { kind: 'meta_log_header', indent: m[1]!.length }
   if ((m = META_DEPS_RE.exec(line))) return { kind: 'meta_deps', indent: m[1]!.length, deps: csvList(m[2]!) }
   if ((m = META_TAGS_RE.exec(line))) return { kind: 'meta_tags', indent: m[1]!.length, tags: csvList(m[2]!) }
+  if ((m = META_PRIORITY_RE.exec(line))) return { kind: 'meta_priority', indent: m[1]!.length, priority: m[2] as 'high' | 'medium' | 'low' }
+  if ((m = META_DUE_RE.exec(line))) return { kind: 'meta_due', indent: m[1]!.length, due: m[2]! }
+  if ((m = META_ASSIGNEE_RE.exec(line))) return { kind: 'meta_assignee', indent: m[1]!.length, assignee: m[2]!.trim() }
   if ((m = META_BLOCKED_RE.exec(line))) return { kind: 'meta_blocked', indent: m[1]!.length, reason: m[2]!.trim() }
   if ((m = META_CANCEL_REASON_RE.exec(line))) return { kind: 'meta_cancel_reason', indent: m[1]!.length, reason: m[2]!.trim() }
 
@@ -200,6 +214,15 @@ class Parser {
         case 'meta_tags':
           task.tags = tok.tags
           break
+        case 'meta_priority':
+          task.priority = tok.priority
+          break
+        case 'meta_due':
+          task.due = tok.due
+          break
+        case 'meta_assignee':
+          task.assignee = tok.assignee
+          break
         case 'meta_blocked':
           task.blocked = tok.reason
           break
@@ -243,7 +266,7 @@ class Parser {
 
       if (tok.kind !== 'log_entry' || tok.indent !== indent) break
       this.consume()
-      entries.push({ date: tok.date, message: tok.message })
+      entries.push({ date: tok.date, message: tok.message, ...(tok.status !== undefined && { status: tok.status }) })
     }
 
     return entries
@@ -265,13 +288,17 @@ function serializeTask(task: Task, indent: number): string {
 
   if (task.deps.length > 0) lines.push(`${metaPad}- deps: ${task.deps.join(', ')}`)
   if (task.tags.length > 0) lines.push(`${metaPad}- tags: ${task.tags.join(', ')}`)
+  if (task.priority) lines.push(`${metaPad}- priority: ${task.priority}`)
+  if (task.due) lines.push(`${metaPad}- due: ${task.due}`)
+  if (task.assignee) lines.push(`${metaPad}- assignee: ${task.assignee}`)
   if (task.blocked) lines.push(`${metaPad}- blocked: ${task.blocked}`)
   if (task.cancelReason) lines.push(`${metaPad}- cancelReason: ${task.cancelReason}`)
 
   if (task.log.length > 0) {
     lines.push(`${metaPad}- log:`)
     for (const entry of task.log) {
-      lines.push(`${logPad}- ${entry.date} ${EM_DASH} ${entry.message}`)
+      const statusSuffix = entry.status ? ` [${entry.status}]` : ''
+      lines.push(`${logPad}- ${entry.date} ${EM_DASH} ${entry.message}${statusSuffix}`)
     }
   }
 
@@ -300,9 +327,6 @@ export function serialize(file: TaskFile): string {
     lines.push(serializeTask(task, 0))
     lines.push('')
   }
-
-  lines.push('## Legend')
-  lines.push(`[ ] todo ${EM_DASH} [>] doing ${EM_DASH} [x] done ${EM_DASH} [!] blocked ${EM_DASH} [-] cancelled ${EM_DASH} [?] needs review`)
 
   return lines.join('\n')
 }

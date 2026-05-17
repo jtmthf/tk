@@ -1,26 +1,28 @@
 #!/usr/bin/env node
 import { Command } from 'commander'
-import { resolveFilePath } from './config.js'
-import { registerAdd } from './commands/add.js'
-import { registerBlock } from './commands/block.js'
-import { registerCancel } from './commands/cancel.js'
-import { registerDeps } from './commands/deps.js'
-import { registerDone } from './commands/done.js'
-import { registerEdit } from './commands/edit.js'
-import { registerList } from './commands/list.js'
-import { registerLog } from './commands/log.js'
-import { registerNext } from './commands/next.js'
-import { registerReview } from './commands/review.js'
-import { registerSearch } from './commands/search.js'
-import { registerShow } from './commands/show.js'
-import { registerStart } from './commands/start.js'
-import { registerTree } from './commands/tree.js'
-import { registerUnblock } from './commands/unblock.js'
+import { resolveFilePath } from './config.ts'
+import { registerAdd } from './commands/add.ts'
+import { registerBlock } from './commands/block.ts'
+import { registerCancel } from './commands/cancel.ts'
+import { registerDelete } from './commands/delete.ts'
+import { registerInit } from './commands/init.ts'
+import { registerDeps } from './commands/deps.ts'
+import { registerDone } from './commands/done.ts'
+import { registerEdit } from './commands/edit.ts'
+import { registerList } from './commands/list.ts'
+import { registerLog } from './commands/log.ts'
+import { registerNext } from './commands/next.ts'
+import { registerReview } from './commands/review.ts'
+import { registerSearch } from './commands/search.ts'
+import { registerShow } from './commands/show.ts'
+import { registerStart } from './commands/start.ts'
+import { registerTree } from './commands/tree.ts'
+import { registerUnblock } from './commands/unblock.ts'
 
 const program = new Command()
 
 program
-  .name('tasks')
+  .name('tk')
   .description('Text-based task tracker for humans and agents')
   .version('0.1.0')
   .option('--file <path>', 'path to the .tk file (overrides TK_FILE env var)')
@@ -41,7 +43,9 @@ registerBlock(program)
 registerUnblock(program)
 registerReview(program)
 registerCancel(program)
+registerDelete(program)
 registerEdit(program)
+registerInit(program)
 registerLog(program)
 registerSearch(program)
 

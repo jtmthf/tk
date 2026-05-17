@@ -30,6 +30,8 @@ export interface LogEntry {
   /** ISO date string: YYYY-MM-DD */
   date: string
   message: string
+  /** The status resulting from this event — for event-sourced log entries. */
+  status?: TaskStatus
 }
 
 export interface Task {
@@ -38,6 +40,12 @@ export interface Task {
   status: TaskStatus
   deps: string[]
   tags: string[]
+  /** Priority level: high, medium, or low. */
+  priority?: 'high' | 'medium' | 'low'
+  /** Due date in ISO format: YYYY-MM-DD. */
+  due?: string
+  /** Person assigned to this task. */
+  assignee?: string
   /** Reason for the block — only present when status is 'blocked'. */
   blocked?: string
   /** Reason for cancellation — only present when status is 'cancelled'. */

@@ -1,6 +1,7 @@
 import type { Command } from 'commander'
-import { load, flatten } from '../store.js'
-import { MARKER_FROM_STATUS } from '../types.js'
+import { load, flatten } from '../store.ts'
+import { MARKER_FROM_STATUS } from '../types.ts'
+import { withErrorHandler } from '../ui.ts'
 
 export function searchTasks(filePath: string, query: string, opts: { json?: boolean }, out: (s: string) => void = console.log): void {
   const file = load(filePath)
@@ -32,12 +33,7 @@ export function registerSearch(program: Command): void {
     .command('search <query>')
     .description('Full-text search across task titles and log entries')
     .option('--json', 'output as JSON')
-    .action((query: string, opts: { json?: boolean }) => {
-      try {
-        searchTasks(process.env['_TK_FILE']!, query, opts)
-      } catch (e) {
-        console.error((e as Error).message)
-        process.exit(1)
-      }
-    })
+    .action(withErrorHandler((filePath, query: string, opts: { json?: boolean }) => {
+      searchTasks(filePath, query, opts)
+    }))
 }

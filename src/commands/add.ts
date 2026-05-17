@@ -1,6 +1,7 @@
 import type { Command } from 'commander'
-import { load, save, findById, flatten } from '../store.js'
-import type { Task } from '../types.js'
+import { load, save, requireTask, flatten } from '../store.ts'
+import type { Task } from '../types.ts'
+import { withErrorHandler } from '../ui.ts'
 
 export interface AddOptions {
   parent?: string
@@ -9,11 +10,12 @@ export interface AddOptions {
 }
 
 function nextId(tasks: Task[]): string {
-  const nums = flatten(tasks)
-    .map((t) => /^T(\d+)$/.exec(t.id))
-    .filter(Boolean)
-    .map((m) => parseInt(m![1]!, 10))
-  return `T${nums.length ? Math.max(...nums) + 1 : 1}`
+  let max = 0
+  for (const t of flatten(tasks)) {
+    const n = parseInt(t.id.slice(1), 10)
+    if (!isNaN(n) && n > max) max = n
+  }
+  return `T${max + 1}`
 }
 
 function csvList(s: string): string[] {
@@ -35,8 +37,7 @@ export function addTask(filePath: string, title: string, opts: AddOptions, out: 
   }
 
   if (opts.parent) {
-    const parent = findById(file, opts.parent)
-    if (!parent) throw new Error(`Task not found: ${opts.parent}`)
+    const parent = requireTask(file, opts.parent)
     task.parent = opts.parent
     parent.subtasks.push(task)
   } else {
@@ -54,12 +55,7 @@ export function registerAdd(program: Command): void {
     .option('--parent <id>', 'make this a subtask of <id>')
     .option('--deps <ids>', 'comma-separated list of dependency IDs')
     .option('--tags <tags>', 'comma-separated list of tags')
-    .action((title: string, opts: AddOptions) => {
-      try {
-        addTask(process.env['_TK_FILE']!, title, opts)
-      } catch (e) {
-        console.error((e as Error).message)
-        process.exit(1)
-      }
-    })
+    .action(withErrorHandler((filePath, title: string, opts: AddOptions) => {
+      addTask(filePath, title, opts)
+    }))
 }

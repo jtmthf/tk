@@ -1,13 +1,17 @@
 import type { Command } from 'commander'
-import { load, findById } from '../store.js'
-import type { Task } from '../types.js'
-import { MARKER_FROM_STATUS } from '../types.js'
+import { load, requireTask } from '../store.ts'
+import type { Task } from '../types.ts'
+import { MARKER_FROM_STATUS } from '../types.ts'
+import { withErrorHandler } from '../ui.ts'
 
 function renderTask(task: Task, out: (s: string) => void): void {
   out(`[${MARKER_FROM_STATUS[task.status]}] ${task.id} — ${task.title}`)
   out(`  status: ${task.status}`)
   if (task.deps.length > 0) out(`  deps: ${task.deps.join(', ')}`)
   if (task.tags.length > 0) out(`  tags: ${task.tags.join(', ')}`)
+  if (task.priority) out(`  priority: ${task.priority}`)
+  if (task.due) out(`  due: ${task.due}`)
+  if (task.assignee) out(`  assignee: ${task.assignee}`)
   if (task.blocked) out(`  blocked: ${task.blocked}`)
   if (task.cancelReason) out(`  cancelReason: ${task.cancelReason}`)
   if (task.parent) out(`  parent: ${task.parent}`)
@@ -25,8 +29,7 @@ function renderTask(task: Task, out: (s: string) => void): void {
 
 export function showTask(filePath: string, id: string, opts: { json?: boolean }, out: (s: string) => void = console.log): void {
   const file = load(filePath)
-  const task = findById(file, id)
-  if (!task) throw new Error(`Task not found: ${id}`)
+  const task = requireTask(file, id)
 
   if (opts.json) {
     out(JSON.stringify(task, null, 2))
@@ -41,12 +44,7 @@ export function registerShow(program: Command): void {
     .command('show <id>')
     .description('Show details for a single task')
     .option('--json', 'output as JSON')
-    .action((id: string, opts: { json?: boolean }) => {
-      try {
-        showTask(process.env['_TK_FILE']!, id, opts)
-      } catch (e) {
-        console.error((e as Error).message)
-        process.exit(1)
-      }
-    })
+    .action(withErrorHandler((filePath, id: string, opts: { json?: boolean }) => {
+      showTask(filePath, id, opts)
+    }))
 }

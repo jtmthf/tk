@@ -1,7 +1,8 @@
 import type { Command } from 'commander'
-import { load, findById } from '../store.js'
-import type { Task } from '../types.js'
-import { MARKER_FROM_STATUS } from '../types.js'
+import { load, requireTask } from '../store.ts'
+import type { Task } from '../types.ts'
+import { MARKER_FROM_STATUS } from '../types.ts'
+import { withErrorHandler } from '../ui.ts'
 
 function renderTree(tasks: Task[], out: (s: string) => void, depth = 0): void {
   const pad = '  '.repeat(depth)
@@ -15,8 +16,7 @@ export function treeTask(filePath: string, id: string | undefined, out: (s: stri
   const file = load(filePath)
 
   if (id !== undefined) {
-    const task = findById(file, id)
-    if (!task) throw new Error(`Task not found: ${id}`)
+    const task = requireTask(file, id)
     renderTree([task], out)
     return
   }
@@ -28,12 +28,7 @@ export function registerTree(program: Command): void {
   program
     .command('tree [id]')
     .description('Render the full task tree, or the subtree rooted at <id>')
-    .action((id: string | undefined) => {
-      try {
-        treeTask(process.env['_TK_FILE']!, id)
-      } catch (e) {
-        console.error((e as Error).message)
-        process.exit(1)
-      }
-    })
+    .action(withErrorHandler((filePath, id: string | undefined) => {
+      treeTask(filePath, id)
+    }))
 }

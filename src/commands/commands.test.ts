@@ -1,24 +1,27 @@
 import { describe, it, before, after } from 'node:test'
 import assert from 'node:assert/strict'
-import { mkdtempSync, writeFileSync, readFileSync, rmSync } from 'node:fs'
+import { existsSync, mkdtempSync, writeFileSync, readFileSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { parse } from '../parser.js'
-import { listTasks } from './list.js'
-import { showTask } from './show.js'
-import { nextTask } from './next.js'
-import { treeTask } from './tree.js'
-import { depsTask } from './deps.js'
-import { searchTasks } from './search.js'
-import { addTask } from './add.js'
-import { startTask } from './start.js'
-import { doneTask } from './done.js'
-import { blockTask } from './block.js'
-import { unblockTask } from './unblock.js'
-import { reviewTask } from './review.js'
-import { cancelTask } from './cancel.js'
-import { editTask } from './edit.js'
-import { logTask } from './log.js'
+import { parse } from '../parser.ts'
+import { findById } from '../store.ts'
+import { listTasks } from './list.ts'
+import { showTask } from './show.ts'
+import { nextTask } from './next.ts'
+import { treeTask } from './tree.ts'
+import { depsTask } from './deps.ts'
+import { searchTasks } from './search.ts'
+import { addTask } from './add.ts'
+import { startTask } from './start.ts'
+import { doneTask } from './done.ts'
+import { blockTask } from './block.ts'
+import { unblockTask } from './unblock.ts'
+import { reviewTask } from './review.ts'
+import { cancelTask } from './cancel.ts'
+import { editTask } from './edit.ts'
+import { deleteTask } from './delete.ts'
+import { logTask } from './log.ts'
+import { initTaskFile } from './init.ts'
 
 // ─── helpers ─────────────────────────────────────────────────────────────────
 
@@ -114,6 +117,62 @@ describe('list', () => {
     const lines = capture(out => listTasks(makeTmp(), { status: 'cancelled' }, out))
     assert.deepEqual(lines, ['No tasks found.'])
   })
+
+  it('filters by priority', () => {
+    const file = makeTmp()
+    capture(out => editTask(file, 'T2', { priority: 'high' }, out))
+    capture(out => editTask(file, 'T5', { priority: 'low' }, out))
+    const lines = capture(out => listTasks(file, { priority: 'high' }, out))
+    assert.ok(lines.some(l => l.includes('T2')))
+    assert.ok(!lines.some(l => l.includes('T5')))
+  })
+
+  it('filters by assignee', () => {
+    const file = makeTmp()
+    capture(out => editTask(file, 'T2', { assignee: 'alice' }, out))
+    capture(out => editTask(file, 'T5', { assignee: 'bob' }, out))
+    const lines = capture(out => listTasks(file, { assignee: 'alice' }, out))
+    assert.ok(lines.some(l => l.includes('T2')))
+    assert.ok(!lines.some(l => l.includes('T5')))
+  })
+
+  it('filters by due-before', () => {
+    const file = makeTmp()
+    capture(out => editTask(file, 'T2', { due: '2026-06-01' }, out))
+    capture(out => editTask(file, 'T5', { due: '2026-06-15' }, out))
+    const lines = capture(out => listTasks(file, { dueBefore: '2026-06-10' }, out))
+    assert.ok(lines.some(l => l.includes('T2')))
+    assert.ok(!lines.some(l => l.includes('T5')))
+  })
+
+  it('filters by due-after', () => {
+    const file = makeTmp()
+    capture(out => editTask(file, 'T2', { due: '2026-06-01' }, out))
+    capture(out => editTask(file, 'T5', { due: '2026-06-15' }, out))
+    const lines = capture(out => listTasks(file, { dueAfter: '2026-06-10' }, out))
+    assert.ok(!lines.some(l => l.includes('T2')))
+    assert.ok(lines.some(l => l.includes('T5')))
+  })
+
+  it('sorts by priority', () => {
+    const file = makeTmp()
+    capture(out => editTask(file, 'T2', { priority: 'medium' }, out))
+    capture(out => editTask(file, 'T5', { priority: 'high' }, out))
+    const lines = capture(out => listTasks(file, { sort: 'priority' }, out))
+    const t5Idx = lines.findIndex(l => l.includes('T5'))
+    const t2Idx = lines.findIndex(l => l.includes('T2'))
+    assert.ok(t5Idx < t2Idx, 'high priority should come before medium')
+  })
+
+  it('sorts by due date', () => {
+    const file = makeTmp()
+    capture(out => editTask(file, 'T2', { due: '2026-06-15' }, out))
+    capture(out => editTask(file, 'T5', { due: '2026-06-01' }, out))
+    const lines = capture(out => listTasks(file, { sort: 'due' }, out))
+    const t5Idx = lines.findIndex(l => l.includes('T5'))
+    const t2Idx = lines.findIndex(l => l.includes('T2'))
+    assert.ok(t5Idx < t2Idx, 'earlier due date should come first')
+  })
 })
 
 // ─── show ────────────────────────────────────────────────────────────────────
@@ -153,6 +212,27 @@ describe('show', () => {
     const lines = capture(out => showTask(makeTmp(), 'T2', { json: true }, out))
     const data = JSON.parse(lines.join('\n'))
     assert.equal(data.id, 'T2')
+  })
+
+  it('shows priority', () => {
+    const file = makeTmp()
+    capture(out => editTask(file, 'T2', { priority: 'high' }, out))
+    const lines = capture(out => showTask(file, 'T2', {}, out))
+    assert.ok(lines.some(l => l.includes('priority: high')))
+  })
+
+  it('shows due date', () => {
+    const file = makeTmp()
+    capture(out => editTask(file, 'T2', { due: '2026-06-01' }, out))
+    const lines = capture(out => showTask(file, 'T2', {}, out))
+    assert.ok(lines.some(l => l.includes('due: 2026-06-01')))
+  })
+
+  it('shows assignee', () => {
+    const file = makeTmp()
+    capture(out => editTask(file, 'T2', { assignee: 'alice' }, out))
+    const lines = capture(out => showTask(file, 'T2', {}, out))
+    assert.ok(lines.some(l => l.includes('assignee: alice')))
   })
 
   it('throws when task not found', () => {
@@ -349,6 +429,16 @@ describe('start', () => {
     assert.ok(task.log.some(e => e.message === 'started'))
   })
 
+  it('logs status as doing', () => {
+    const file = makeTmp()
+    process.env['TK_TODAY'] = '2026-05-16'
+    capture(out => startTask(file, 'T5', out))
+    delete process.env['TK_TODAY']
+    const tf = loadTmp(file)
+    const task = tf.tasks.find(t => t.id === 'T5')!
+    assert.ok(task.log.some(e => e.message === 'started' && e.status === 'doing'))
+  })
+
   it('throws when task not found', () => {
     assert.throws(() => startTask(makeTmp(), 'T99', () => {}), /T99/)
   })
@@ -375,6 +465,16 @@ describe('done', () => {
     assert.ok(task.log.some(e => e.message === 'done'))
   })
 
+  it('logs status as done', () => {
+    const file = makeTmp()
+    process.env['TK_TODAY'] = '2026-05-16'
+    capture(out => doneTask(file, 'T2', out))
+    delete process.env['TK_TODAY']
+    const tf = loadTmp(file)
+    const task = tf.tasks.find(t => t.id === 'T2')!
+    assert.ok(task.log.some(e => e.message === 'done' && e.status === 'done'))
+  })
+
   it('throws when task not found', () => {
     assert.throws(() => doneTask(makeTmp(), 'T99', () => {}), /T99/)
   })
@@ -399,6 +499,16 @@ describe('block', () => {
     assert.equal(task.blocked, 'waiting on review')
   })
 
+  it('adds a log entry with status blocked', () => {
+    const file = makeTmp()
+    process.env['TK_TODAY'] = '2026-05-16'
+    capture(out => blockTask(file, 'T2', 'waiting on review', out))
+    delete process.env['TK_TODAY']
+    const tf = loadTmp(file)
+    const task = tf.tasks.find(t => t.id === 'T2')!
+    assert.ok(task.log.some(e => e.message === 'blocked: waiting on review' && e.status === 'blocked'))
+  })
+
   it('throws when task not found', () => {
     assert.throws(() => blockTask(makeTmp(), 'T99', 'reason', () => {}), /T99/)
   })
@@ -416,6 +526,47 @@ describe('unblock', () => {
     assert.equal(task.blocked, undefined)
   })
 
+  it('restores doing status when task was doing before block', () => {
+    const file = makeTmp()
+    capture(out => startTask(file, 'T5', out))
+    capture(out => blockTask(file, 'T5', 'waiting', out))
+    capture(out => unblockTask(file, 'T5', out))
+    const tf = loadTmp(file)
+    const task = tf.tasks.find(t => t.id === 'T5')!
+    assert.equal(task.status, 'doing')
+  })
+
+  it('restores needs-review status when task was in review before block', () => {
+    const file = makeTmp()
+    capture(out => startTask(file, 'T5', out))
+    capture(out => reviewTask(file, 'T5', out))
+    capture(out => blockTask(file, 'T5', 'waiting', out))
+    capture(out => unblockTask(file, 'T5', out))
+    const tf = loadTmp(file)
+    const task = tf.tasks.find(t => t.id === 'T5')!
+    assert.equal(task.status, 'needs-review')
+  })
+
+  it('defaults to todo when no prior status event in log', () => {
+    const file = makeTmp()
+    capture(out => unblockTask(file, 'T3', out))
+    const tf = loadTmp(file)
+    const task = tf.tasks.find(t => t.id === 'T3')!
+    assert.equal(task.status, 'todo')
+  })
+
+  it('adds an unblocked log entry with restored status', () => {
+    const file = makeTmp()
+    capture(out => startTask(file, 'T5', out))
+    capture(out => blockTask(file, 'T5', 'waiting', out))
+    process.env['TK_TODAY'] = '2026-05-16'
+    capture(out => unblockTask(file, 'T5', out))
+    delete process.env['TK_TODAY']
+    const tf = loadTmp(file)
+    const task = tf.tasks.find(t => t.id === 'T5')!
+    assert.ok(task.log.some(e => e.message === 'unblocked' && e.status === 'doing'))
+  })
+
   it('throws when task not found', () => {
     assert.throws(() => unblockTask(makeTmp(), 'T99', () => {}), /T99/)
   })
@@ -430,6 +581,16 @@ describe('review', () => {
     const tf = loadTmp(file)
     const task = tf.tasks.find(t => t.id === 'T2')!
     assert.equal(task.status, 'needs-review')
+  })
+
+  it('adds a log entry with status needs-review', () => {
+    const file = makeTmp()
+    process.env['TK_TODAY'] = '2026-05-16'
+    capture(out => reviewTask(file, 'T2', out))
+    delete process.env['TK_TODAY']
+    const tf = loadTmp(file)
+    const task = tf.tasks.find(t => t.id === 'T2')!
+    assert.ok(task.log.some(e => e.message === 'submitted for review' && e.status === 'needs-review'))
   })
 
   it('throws when task not found', () => {
@@ -458,6 +619,72 @@ describe('cancel', () => {
 
   it('throws when task not found', () => {
     assert.throws(() => cancelTask(makeTmp(), 'T99', undefined, () => {}), /T99/)
+  })
+
+  it('adds a log entry with status cancelled', () => {
+    const file = makeTmp()
+    process.env['TK_TODAY'] = '2026-05-16'
+    capture(out => cancelTask(file, 'T2', 'out of scope', out))
+    delete process.env['TK_TODAY']
+    const tf = loadTmp(file)
+    const task = tf.tasks.find(t => t.id === 'T2')!
+    assert.ok(task.log.some(e => e.message === 'cancelled: out of scope' && e.status === 'cancelled'))
+  })
+
+  it('clears cancelReason when cancelled without a reason after prior cancel with reason', () => {
+    const file = makeTmp()
+    capture(out => cancelTask(file, 'T2', 'old reason', out))
+    capture(out => startTask(file, 'T2', out))
+    capture(out => cancelTask(file, 'T2', undefined, out))
+    const tf = loadTmp(file)
+    const task = tf.tasks.find(t => t.id === 'T2')!
+    assert.equal(task.status, 'cancelled')
+    assert.equal(task.cancelReason, undefined)
+  })
+})
+
+// ─── delete ──────────────────────────────────────────────────────────────────
+
+describe('delete', () => {
+  it('removes a top-level task', () => {
+    const file = makeTmp()
+    capture(out => deleteTask(file, 'T5', {}, out))
+    const tf = loadTmp(file)
+    assert.equal(tf.tasks.find(t => t.id === 'T5'), undefined)
+  })
+
+  it('cascade-deletes subtasks', () => {
+    const file = makeTmp()
+    capture(out => deleteTask(file, 'T2', { force: true }, out))
+    const tf = loadTmp(file)
+    assert.equal(tf.tasks.find(t => t.id === 'T2'), undefined)
+    assert.equal(findById(tf, 'T6'), undefined)
+    assert.equal(findById(tf, 'T7'), undefined)
+  })
+
+  it('keeps subtasks with --keep-subtasks', () => {
+    const file = makeTmp()
+    capture(out => deleteTask(file, 'T2', { keepSubtasks: true, force: true }, out))
+    const tf = loadTmp(file)
+    assert.equal(tf.tasks.find(t => t.id === 'T2'), undefined)
+    assert.ok(findById(tf, 'T6'))
+    assert.ok(findById(tf, 'T7'))
+  })
+
+  it('warns when task has dependents', () => {
+    const file = makeTmp()
+    assert.throws(() => deleteTask(file, 'T1', {}, () => {}), /depended on by/)
+  })
+
+  it('allows delete with dependents when --force', () => {
+    const file = makeTmp()
+    capture(out => deleteTask(file, 'T1', { force: true }, out))
+    const tf = loadTmp(file)
+    assert.equal(tf.tasks.find(t => t.id === 'T1'), undefined)
+  })
+
+  it('throws when task not found', () => {
+    assert.throws(() => deleteTask(makeTmp(), 'T99', {}, () => {}), /T99/)
   })
 })
 
@@ -488,6 +715,113 @@ describe('edit', () => {
     assert.deepEqual(task.tags, ['frontend'])
   })
 
+  it('appends deps with --add-deps', () => {
+    const file = makeTmp()
+    capture(out => editTask(file, 'T2', { addDeps: 'T5' }, out))
+    const tf = loadTmp(file)
+    const task = tf.tasks.find(t => t.id === 'T2')!
+    assert.deepEqual(task.deps, ['T1', 'T5'])
+  })
+
+  it('deduplicates when appending deps', () => {
+    const file = makeTmp()
+    capture(out => editTask(file, 'T2', { addDeps: 'T1' }, out))
+    const tf = loadTmp(file)
+    const task = tf.tasks.find(t => t.id === 'T2')!
+    assert.deepEqual(task.deps, ['T1'])
+  })
+
+  it('removes deps with --remove-deps', () => {
+    const file = makeTmp()
+    capture(out => editTask(file, 'T2', { removeDeps: 'T1' }, out))
+    const tf = loadTmp(file)
+    const task = tf.tasks.find(t => t.id === 'T2')!
+    assert.deepEqual(task.deps, [])
+  })
+
+  it('removing a non-existent dep is a no-op', () => {
+    const file = makeTmp()
+    capture(out => editTask(file, 'T2', { removeDeps: 'T99' }, out))
+    const tf = loadTmp(file)
+    const task = tf.tasks.find(t => t.id === 'T2')!
+    assert.deepEqual(task.deps, ['T1'])
+  })
+
+  it('appends tags with --add-tags', () => {
+    const file = makeTmp()
+    capture(out => editTask(file, 'T5', { addTags: 'backend' }, out))
+    const tf = loadTmp(file)
+    const task = tf.tasks.find(t => t.id === 'T5')!
+    assert.deepEqual(task.tags, ['frontend', 'backend'])
+  })
+
+  it('removes tags with --remove-tags', () => {
+    const file = makeTmp()
+    capture(out => editTask(file, 'T2', { removeTags: 'backend' }, out))
+    const tf = loadTmp(file)
+    const task = tf.tasks.find(t => t.id === 'T2')!
+    assert.deepEqual(task.tags, ['auth'])
+  })
+
+  it('--deps overrides --add-deps (full replace wins)', () => {
+    const file = makeTmp()
+    capture(out => editTask(file, 'T2', { deps: 'T5', addDeps: 'T6' }, out))
+    const tf = loadTmp(file)
+    const task = tf.tasks.find(t => t.id === 'T2')!
+    assert.deepEqual(task.deps, ['T5'])
+  })
+
+  it('sets priority', () => {
+    const file = makeTmp()
+    capture(out => editTask(file, 'T5', { priority: 'high' }, out))
+    const tf = loadTmp(file)
+    const task = tf.tasks.find(t => t.id === 'T5')!
+    assert.equal(task.priority, 'high')
+  })
+
+  it('sets due date', () => {
+    const file = makeTmp()
+    capture(out => editTask(file, 'T5', { due: '2026-06-01' }, out))
+    const tf = loadTmp(file)
+    const task = tf.tasks.find(t => t.id === 'T5')!
+    assert.equal(task.due, '2026-06-01')
+  })
+
+  it('sets assignee', () => {
+    const file = makeTmp()
+    capture(out => editTask(file, 'T5', { assignee: 'alice' }, out))
+    const tf = loadTmp(file)
+    const task = tf.tasks.find(t => t.id === 'T5')!
+    assert.equal(task.assignee, 'alice')
+  })
+
+  it('clears priority', () => {
+    const file = makeTmp()
+    capture(out => editTask(file, 'T5', { priority: 'high' }, out))
+    capture(out => editTask(file, 'T5', { clearPriority: true }, out))
+    const tf = loadTmp(file)
+    const task = tf.tasks.find(t => t.id === 'T5')!
+    assert.equal(task.priority, undefined)
+  })
+
+  it('clears due date', () => {
+    const file = makeTmp()
+    capture(out => editTask(file, 'T5', { due: '2026-06-01' }, out))
+    capture(out => editTask(file, 'T5', { clearDue: true }, out))
+    const tf = loadTmp(file)
+    const task = tf.tasks.find(t => t.id === 'T5')!
+    assert.equal(task.due, undefined)
+  })
+
+  it('clears assignee', () => {
+    const file = makeTmp()
+    capture(out => editTask(file, 'T5', { assignee: 'alice' }, out))
+    capture(out => editTask(file, 'T5', { clearAssignee: true }, out))
+    const tf = loadTmp(file)
+    const task = tf.tasks.find(t => t.id === 'T5')!
+    assert.equal(task.assignee, undefined)
+  })
+
   it('throws when task not found', () => {
     assert.throws(() => editTask(makeTmp(), 'T99', {}, () => {}), /T99/)
   })
@@ -514,7 +848,52 @@ describe('log', () => {
     assert.ok(task.log.some(e => e.date === '2026-01-01'))
   })
 
+  it('uses --status when provided', () => {
+    const file = makeTmp()
+    capture(out => logTask(file, 'T2', 'custom event', { status: 'doing' }, out))
+    const tf = loadTmp(file)
+    const task = tf.tasks.find(t => t.id === 'T2')!
+    assert.ok(task.log.some(e => e.message === 'custom event' && e.status === 'doing'))
+  })
+
   it('throws when task not found', () => {
     assert.throws(() => logTask(makeTmp(), 'T99', 'msg', {}, () => {}), /T99/)
+  })
+})
+
+// ─── init ─────────────────────────────────────────────────────────────────────
+
+describe('init', () => {
+  it('creates a file when it does not exist', () => {
+    const file = join(tmpDir, `${Date.now()}-init-new.tk`)
+    const lines = capture(out => initTaskFile(file, {}, out))
+    assert.ok(lines.some(l => l.startsWith('Initialized')))
+    assert.ok(existsSync(file))
+    const content = readFileSync(file, 'utf8')
+    assert.ok(content.includes('## Tasks'))
+  })
+
+  it('reports already exists when file is present', () => {
+    const file = makeTmp()
+    const lines = capture(out => initTaskFile(file, {}, out))
+    assert.ok(lines.some(l => l.includes('already exists')))
+  })
+
+  it('overwrites when --force', () => {
+    const file = makeTmp()
+    const lines = capture(out => initTaskFile(file, { force: true }, out))
+    assert.ok(lines.some(l => l.startsWith('Initialized')))
+    const content = readFileSync(file, 'utf8')
+    assert.ok(!content.includes('T1'))
+    assert.ok(content.includes('## Tasks'))
+  })
+
+  it('writes a file that round-trips through parse', () => {
+    const file = join(tmpDir, `${Date.now()}-init-rt.tk`)
+    capture(out => initTaskFile(file, {}, out))
+    const content = readFileSync(file, 'utf8')
+    const parsed = parse(content)
+    assert.equal(parsed.title, 'Tasks')
+    assert.deepEqual(parsed.tasks, [])
   })
 })

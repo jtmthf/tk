@@ -1,24 +1,63 @@
 import type { Command } from 'commander'
-import { load, save, findById } from '../store.js'
+import { load, save, requireTask } from '../store.ts'
+import { withErrorHandler } from '../ui.ts'
 
 export interface EditOptions {
   title?: string
   deps?: string
   tags?: string
+  addDeps?: string
+  removeDeps?: string
+  addTags?: string
+  removeTags?: string
+  priority?: 'high' | 'medium' | 'low'
+  clearPriority?: boolean
+  due?: string
+  clearDue?: boolean
+  assignee?: string
+  clearAssignee?: boolean
 }
 
 function csvList(s: string): string[] {
   return s.split(',').map((x) => x.trim()).filter(Boolean)
 }
 
+function dedup(arr: string[]): string[] {
+  return [...new Set(arr)]
+}
+
 export function editTask(filePath: string, id: string, opts: EditOptions, out: (s: string) => void = console.log): void {
   const file = load(filePath)
-  const task = findById(file, id)
-  if (!task) throw new Error(`Task not found: ${id}`)
+  const task = requireTask(file, id)
 
   if (opts.title !== undefined) task.title = opts.title
-  if (opts.deps !== undefined) task.deps = csvList(opts.deps)
-  if (opts.tags !== undefined) task.tags = csvList(opts.tags)
+
+  if (opts.deps !== undefined) {
+    task.deps = csvList(opts.deps)
+  } else {
+    if (opts.addDeps) task.deps = dedup([...task.deps, ...csvList(opts.addDeps)])
+    if (opts.removeDeps) {
+      const toRemove = new Set(csvList(opts.removeDeps))
+      task.deps = task.deps.filter((d) => !toRemove.has(d))
+    }
+  }
+
+  if (opts.tags !== undefined) {
+    task.tags = csvList(opts.tags)
+  } else {
+    if (opts.addTags) task.tags = dedup([...task.tags, ...csvList(opts.addTags)])
+    if (opts.removeTags) {
+      const toRemove = new Set(csvList(opts.removeTags))
+      task.tags = task.tags.filter((t) => !toRemove.has(t))
+    }
+  }
+
+  if (opts.priority !== undefined) task.priority = opts.priority
+  if (opts.clearPriority) delete task.priority
+  if (opts.due !== undefined) task.due = opts.due
+  if (opts.clearDue) delete task.due
+  if (opts.assignee !== undefined) task.assignee = opts.assignee
+  if (opts.clearAssignee) delete task.assignee
 
   save(filePath, file)
   out(`Updated ${id}`)
@@ -31,12 +70,17 @@ export function registerEdit(program: Command): void {
     .option('--title <title>', 'new title')
     .option('--deps <ids>', 'replace dependency list (comma-separated IDs)')
     .option('--tags <tags>', 'replace tag list (comma-separated)')
-    .action((id: string, opts: EditOptions) => {
-      try {
-        editTask(process.env['_TK_FILE']!, id, opts)
-      } catch (e) {
-        console.error((e as Error).message)
-        process.exit(1)
-      }
-    })
+    .option('--add-deps <ids>', 'append dependencies (comma-separated IDs)')
+    .option('--remove-deps <ids>', 'remove specific dependencies (comma-separated IDs)')
+    .option('--add-tags <tags>', 'append tags (comma-separated)')
+    .option('--remove-tags <tags>', 'remove specific tags (comma-separated)')
+    .option('--priority <level>', 'set priority (high, medium, low)')
+    .option('--clear-priority', 'remove priority')
+    .option('--due <date>', 'set due date (YYYY-MM-DD)')
+    .option('--clear-due', 'remove due date')
+    .option('--assignee <name>', 'set assignee')
+    .option('--clear-assignee', 'remove assignee')
+    .action(withErrorHandler((filePath, id: string, opts: EditOptions) => {
+      editTask(filePath, id, opts)
+    }))
 }

@@ -1,6 +1,7 @@
 import type { Command } from 'commander'
-import { load, flatten, unresolvedDeps } from '../store.js'
-import { MARKER_FROM_STATUS } from '../types.js'
+import { load, flatten, unresolvedDeps } from '../store.ts'
+import { MARKER_FROM_STATUS } from '../types.ts'
+import { withErrorHandler } from '../ui.ts'
 
 export function nextTask(filePath: string, opts: { json?: boolean }, out: (s: string) => void = console.log): void {
   const file = load(filePath)
@@ -30,12 +31,7 @@ export function registerNext(program: Command): void {
     .command('next')
     .description('Show the next actionable task (no unmet deps, status todo or doing)')
     .option('--json', 'output as JSON')
-    .action((opts: { json?: boolean }) => {
-      try {
-        nextTask(process.env['_TK_FILE']!, opts)
-      } catch (e) {
-        console.error((e as Error).message)
-        process.exit(1)
-      }
-    })
+    .action(withErrorHandler((filePath, opts: { json?: boolean }) => {
+      nextTask(filePath, opts)
+    }))
 }

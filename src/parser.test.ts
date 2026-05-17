@@ -1,7 +1,7 @@
 import { describe, it } from 'node:test'
 import assert from 'node:assert/strict'
-import { parse, serialize } from './parser.js'
-import type { TaskFile } from './types.js'
+import { parse, serialize } from './parser.ts'
+import type { TaskFile } from './types.ts'
 
 // ─── parse ────────────────────────────────────────────────────────────────────
 
@@ -101,6 +101,61 @@ describe('parse', () => {
       ])
     })
 
+    it('parses log entries with status suffix', () => {
+      const input = [
+        '## Tasks',
+        '',
+        '- [>] **T1** — Task',
+        '  - log:',
+        '    - 2026-05-08 — started [doing]',
+        '    - 2026-05-09 — blocked: waiting [blocked]',
+        '',
+      ].join('\n')
+      const file = parse(input)
+      assert.deepEqual(file.tasks[0]!.log, [
+        { date: '2026-05-08', message: 'started', status: 'doing' },
+        { date: '2026-05-09', message: 'blocked: waiting', status: 'blocked' },
+      ])
+    })
+
+    it('parses log entries with all status values', () => {
+      const statuses: Array<[string, import('./types.js').TaskStatus]> = [
+        ['todo', 'todo'],
+        ['doing', 'doing'],
+        ['done', 'done'],
+        ['blocked', 'blocked'],
+        ['cancelled', 'cancelled'],
+        ['needs-review', 'needs-review'],
+      ]
+      for (const [label, status] of statuses) {
+        const input = [
+          '## Tasks',
+          '',
+          '- [ ] **T1** — Task',
+          '  - log:',
+          `    - 2026-05-08 — event [${label}]`,
+          '',
+        ].join('\n')
+        const file = parse(input)
+        assert.equal(file.tasks[0]!.log[0]!.status, status, `expected ${status} for [${label}]`)
+      }
+    })
+
+    it('parses priority', () => {
+      const file = parse('## Tasks\n\n- [ ] **T1** — Task\n  - priority: high\n')
+      assert.equal(file.tasks[0]!.priority, 'high')
+    })
+
+    it('parses due date', () => {
+      const file = parse('## Tasks\n\n- [ ] **T1** — Task\n  - due: 2026-06-01\n')
+      assert.equal(file.tasks[0]!.due, '2026-06-01')
+    })
+
+    it('parses assignee', () => {
+      const file = parse('## Tasks\n\n- [ ] **T1** — Task\n  - assignee: alice\n')
+      assert.equal(file.tasks[0]!.assignee, 'alice')
+    })
+
     it('parses all metadata together', () => {
       const input = [
         '## Tasks',
@@ -108,6 +163,9 @@ describe('parse', () => {
         '- [>] **T2** — In-progress task',
         '  - deps: T1',
         '  - tags: backend, auth',
+        '  - priority: high',
+        '  - due: 2026-06-01',
+        '  - assignee: alice',
         '  - log:',
         '    - 2026-05-08 — started',
         '',
@@ -118,6 +176,9 @@ describe('parse', () => {
       assert.equal(task.status, 'doing')
       assert.deepEqual(task.deps, ['T1'])
       assert.deepEqual(task.tags, ['backend', 'auth'])
+      assert.equal(task.priority, 'high')
+      assert.equal(task.due, '2026-06-01')
+      assert.equal(task.assignee, 'alice')
       assert.deepEqual(task.log, [{ date: '2026-05-08', message: 'started' }])
     })
   })
@@ -327,6 +388,36 @@ describe('serialize', () => {
     assert.ok(serialize(file).includes('  - tags: backend, auth'))
   })
 
+  it('serializes priority', () => {
+    const file: TaskFile = {
+      title: 'T',
+      tasks: [
+        { id: 'T1', title: 'Task', status: 'todo', deps: [], tags: [], priority: 'high', log: [], subtasks: [] },
+      ],
+    }
+    assert.ok(serialize(file).includes('  - priority: high'))
+  })
+
+  it('serializes due date', () => {
+    const file: TaskFile = {
+      title: 'T',
+      tasks: [
+        { id: 'T1', title: 'Task', status: 'todo', deps: [], tags: [], due: '2026-06-01', log: [], subtasks: [] },
+      ],
+    }
+    assert.ok(serialize(file).includes('  - due: 2026-06-01'))
+  })
+
+  it('serializes assignee', () => {
+    const file: TaskFile = {
+      title: 'T',
+      tasks: [
+        { id: 'T1', title: 'Task', status: 'todo', deps: [], tags: [], assignee: 'alice', log: [], subtasks: [] },
+      ],
+    }
+    assert.ok(serialize(file).includes('  - assignee: alice'))
+  })
+
   it('serializes blocked', () => {
     const file: TaskFile = {
       title: 'T',
@@ -364,6 +455,24 @@ describe('serialize', () => {
     assert.ok(out.includes('  - log:'))
     assert.ok(out.includes('    - 2026-05-08 — started'))
     assert.ok(out.includes('    - 2026-05-09 — finished'))
+  })
+
+  it('serializes log entries with status suffix', () => {
+    const file: TaskFile = {
+      title: 'T',
+      tasks: [
+        {
+          id: 'T1', title: 'Task', status: 'doing', deps: [], tags: [], subtasks: [],
+          log: [
+            { date: '2026-05-08', message: 'started', status: 'doing' },
+            { date: '2026-05-09', message: 'blocked: waiting', status: 'blocked' },
+          ],
+        },
+      ],
+    }
+    const out = serialize(file)
+    assert.ok(out.includes('    - 2026-05-08 — started [doing]'))
+    assert.ok(out.includes('    - 2026-05-09 — blocked: waiting [blocked]'))
   })
 
   it('omits empty deps/tags/log', () => {
@@ -448,5 +557,22 @@ describe('round-trip', () => {
     const first = serialize(file)
     const second = serialize(parse(first))
     assert.equal(second, first)
+  })
+
+  it('parse → serialize → parse preserves log status fields', () => {
+    const input = [
+      '# Project Title',
+      '',
+      '## Tasks',
+      '',
+      '- [>] **T1** — Task',
+      '  - log:',
+      '    - 2026-05-08 — started [doing]',
+      '    - 2026-05-09 — blocked: waiting [blocked]',
+      '',
+    ].join('\n')
+    const first = parse(input)
+    const second = parse(serialize(first))
+    assert.deepEqual(second, first)
   })
 })
