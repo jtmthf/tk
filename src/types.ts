@@ -1,0 +1,56 @@
+export type TaskStatus =
+  | 'todo'
+  | 'doing'
+  | 'done'
+  | 'blocked'
+  | 'cancelled'
+  | 'needs-review'
+
+/** Maps the bracket character in `[x]` markers to a status. */
+export const STATUS_FROM_MARKER: Record<string, TaskStatus> = {
+  ' ': 'todo',
+  '>': 'doing',
+  x: 'done',
+  '!': 'blocked',
+  '-': 'cancelled',
+  '?': 'needs-review',
+}
+
+/** Maps a status back to the single character used in `[x]` markers. */
+export const MARKER_FROM_STATUS: Record<TaskStatus, string> = {
+  todo: ' ',
+  doing: '>',
+  done: 'x',
+  blocked: '!',
+  cancelled: '-',
+  'needs-review': '?',
+}
+
+export interface LogEntry {
+  /** ISO date string: YYYY-MM-DD */
+  date: string
+  message: string
+}
+
+export interface Task {
+  id: string
+  title: string
+  status: TaskStatus
+  deps: string[]
+  tags: string[]
+  /** Reason for the block — only present when status is 'blocked'. */
+  blocked?: string
+  /** Reason for cancellation — only present when status is 'cancelled'. */
+  cancelReason?: string
+  log: LogEntry[]
+  subtasks: Task[]
+  /** ID of the parent task, if this is a subtask. */
+  parent?: string
+}
+
+export interface TaskFile {
+  title: string
+  tasks: Task[]
+}
+
+export type OutputFormat = 'text' | 'json'
