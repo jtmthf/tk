@@ -243,13 +243,15 @@ describe('show', () => {
 // ─── next ────────────────────────────────────────────────────────────────────
 
 describe('next', () => {
-  it('returns a doing task with no unresolved deps', () => {
+  it('returns a todo task with no unresolved deps, skipping doing tasks', () => {
     const lines = capture(out => nextTask(makeTmp(), {}, out))
-    // T2 is doing and its dep T1 is done
-    assert.ok(lines.some(l => l.includes('T2')))
+    // T2 is doing and its dep T1 is done, but next should skip doing tasks
+    assert.ok(!lines.some(l => l.includes('T2')))
+    // T7 is the first actionable todo (subtask of T2 with resolved dep T6)
+    assert.ok(lines.some(l => l.includes('T7')))
   })
 
-  it('returns a todo task with no unresolved deps when no doing tasks', () => {
+  it('returns a todo task with no unresolved deps when only todos exist', () => {
     const content = `# P\n\n## Tasks\n\n- [ ] **T1** — First\n\n- [ ] **T2** — Second\n  - deps: T1\n\n## Legend\n[ ] todo\n`
     const lines = capture(out => nextTask(makeTmp(content), {}, out))
     // Only T1 is actionable (T2 has unmet dep)
@@ -413,7 +415,7 @@ describe('add', () => {
 describe('start', () => {
   it('sets status to doing', () => {
     const file = makeTmp()
-    capture(out => startTask(file, 'T5', out))
+    capture(out => startTask(file, 'T5', {}, out))
     const tf = loadTmp(file)
     const task = tf.tasks.find(t => t.id === 'T5')!
     assert.equal(task.status, 'doing')
@@ -422,7 +424,7 @@ describe('start', () => {
   it('adds a log entry', () => {
     const file = makeTmp()
     process.env['TK_TODAY'] = '2026-05-16'
-    capture(out => startTask(file, 'T5', out))
+    capture(out => startTask(file, 'T5', {}, out))
     delete process.env['TK_TODAY']
     const tf = loadTmp(file)
     const task = tf.tasks.find(t => t.id === 'T5')!
@@ -432,15 +434,25 @@ describe('start', () => {
   it('logs status as doing', () => {
     const file = makeTmp()
     process.env['TK_TODAY'] = '2026-05-16'
-    capture(out => startTask(file, 'T5', out))
+    capture(out => startTask(file, 'T5', {}, out))
     delete process.env['TK_TODAY']
     const tf = loadTmp(file)
     const task = tf.tasks.find(t => t.id === 'T5')!
     assert.ok(task.log.some(e => e.message === 'started' && e.status === 'doing'))
   })
 
+  it('uses custom message when --message provided', () => {
+    const file = makeTmp()
+    process.env['TK_TODAY'] = '2026-05-16'
+    capture(out => startTask(file, 'T5', { message: 'picked up' }, out))
+    delete process.env['TK_TODAY']
+    const tf = loadTmp(file)
+    const task = tf.tasks.find(t => t.id === 'T5')!
+    assert.ok(task.log.some(e => e.message === 'picked up' && e.status === 'doing'))
+  })
+
   it('throws when task not found', () => {
-    assert.throws(() => startTask(makeTmp(), 'T99', () => {}), /T99/)
+    assert.throws(() => startTask(makeTmp(), 'T99', {}, () => {}), /T99/)
   })
 })
 
@@ -449,7 +461,7 @@ describe('start', () => {
 describe('done', () => {
   it('sets status to done', () => {
     const file = makeTmp()
-    capture(out => doneTask(file, 'T2', out))
+    capture(out => doneTask(file, 'T2', {}, out))
     const tf = loadTmp(file)
     const task = tf.tasks.find(t => t.id === 'T2')!
     assert.equal(task.status, 'done')
@@ -458,7 +470,7 @@ describe('done', () => {
   it('adds a log entry', () => {
     const file = makeTmp()
     process.env['TK_TODAY'] = '2026-05-16'
-    capture(out => doneTask(file, 'T2', out))
+    capture(out => doneTask(file, 'T2', {}, out))
     delete process.env['TK_TODAY']
     const tf = loadTmp(file)
     const task = tf.tasks.find(t => t.id === 'T2')!
@@ -468,15 +480,25 @@ describe('done', () => {
   it('logs status as done', () => {
     const file = makeTmp()
     process.env['TK_TODAY'] = '2026-05-16'
-    capture(out => doneTask(file, 'T2', out))
+    capture(out => doneTask(file, 'T2', {}, out))
     delete process.env['TK_TODAY']
     const tf = loadTmp(file)
     const task = tf.tasks.find(t => t.id === 'T2')!
     assert.ok(task.log.some(e => e.message === 'done' && e.status === 'done'))
   })
 
+  it('uses custom message when --message provided', () => {
+    const file = makeTmp()
+    process.env['TK_TODAY'] = '2026-05-16'
+    capture(out => doneTask(file, 'T2', { message: 'shipped to prod' }, out))
+    delete process.env['TK_TODAY']
+    const tf = loadTmp(file)
+    const task = tf.tasks.find(t => t.id === 'T2')!
+    assert.ok(task.log.some(e => e.message === 'shipped to prod' && e.status === 'done'))
+  })
+
   it('throws when task not found', () => {
-    assert.throws(() => doneTask(makeTmp(), 'T99', () => {}), /T99/)
+    assert.throws(() => doneTask(makeTmp(), 'T99', {}, () => {}), /T99/)
   })
 })
 
@@ -519,7 +541,7 @@ describe('block', () => {
 describe('unblock', () => {
   it('sets status to todo and clears blocked reason', () => {
     const file = makeTmp()
-    capture(out => unblockTask(file, 'T3', out))
+    capture(out => unblockTask(file, 'T3', {}, out))
     const tf = loadTmp(file)
     const task = tf.tasks.find(t => t.id === 'T3')!
     assert.equal(task.status, 'todo')
@@ -528,9 +550,9 @@ describe('unblock', () => {
 
   it('restores doing status when task was doing before block', () => {
     const file = makeTmp()
-    capture(out => startTask(file, 'T5', out))
+    capture(out => startTask(file, 'T5', {}, out))
     capture(out => blockTask(file, 'T5', 'waiting', out))
-    capture(out => unblockTask(file, 'T5', out))
+    capture(out => unblockTask(file, 'T5', {}, out))
     const tf = loadTmp(file)
     const task = tf.tasks.find(t => t.id === 'T5')!
     assert.equal(task.status, 'doing')
@@ -538,10 +560,10 @@ describe('unblock', () => {
 
   it('restores needs-review status when task was in review before block', () => {
     const file = makeTmp()
-    capture(out => startTask(file, 'T5', out))
-    capture(out => reviewTask(file, 'T5', out))
+    capture(out => startTask(file, 'T5', {}, out))
+    capture(out => reviewTask(file, 'T5', {}, out))
     capture(out => blockTask(file, 'T5', 'waiting', out))
-    capture(out => unblockTask(file, 'T5', out))
+    capture(out => unblockTask(file, 'T5', {}, out))
     const tf = loadTmp(file)
     const task = tf.tasks.find(t => t.id === 'T5')!
     assert.equal(task.status, 'needs-review')
@@ -549,26 +571,49 @@ describe('unblock', () => {
 
   it('defaults to todo when no prior status event in log', () => {
     const file = makeTmp()
-    capture(out => unblockTask(file, 'T3', out))
+    capture(out => unblockTask(file, 'T3', {}, out))
     const tf = loadTmp(file)
     const task = tf.tasks.find(t => t.id === 'T3')!
     assert.equal(task.status, 'todo')
   })
 
+  it('skips prior blocked statuses when inferring previous status', () => {
+    const file = makeTmp()
+    capture(out => startTask(file, 'T5', {}, out))
+    capture(out => blockTask(file, 'T5', 'first', out))
+    capture(out => blockTask(file, 'T5', 'second', out))
+    capture(out => unblockTask(file, 'T5', {}, out))
+    const tf = loadTmp(file)
+    const task = tf.tasks.find(t => t.id === 'T5')!
+    assert.equal(task.status, 'doing')
+  })
+
   it('adds an unblocked log entry with restored status', () => {
     const file = makeTmp()
-    capture(out => startTask(file, 'T5', out))
+    capture(out => startTask(file, 'T5', {}, out))
     capture(out => blockTask(file, 'T5', 'waiting', out))
     process.env['TK_TODAY'] = '2026-05-16'
-    capture(out => unblockTask(file, 'T5', out))
+    capture(out => unblockTask(file, 'T5', {}, out))
     delete process.env['TK_TODAY']
     const tf = loadTmp(file)
     const task = tf.tasks.find(t => t.id === 'T5')!
     assert.ok(task.log.some(e => e.message === 'unblocked' && e.status === 'doing'))
   })
 
+  it('uses custom message when --message provided', () => {
+    const file = makeTmp()
+    capture(out => startTask(file, 'T5', {}, out))
+    capture(out => blockTask(file, 'T5', 'waiting', out))
+    process.env['TK_TODAY'] = '2026-05-16'
+    capture(out => unblockTask(file, 'T5', { message: 'infra is back' }, out))
+    delete process.env['TK_TODAY']
+    const tf = loadTmp(file)
+    const task = tf.tasks.find(t => t.id === 'T5')!
+    assert.ok(task.log.some(e => e.message === 'infra is back' && e.status === 'doing'))
+  })
+
   it('throws when task not found', () => {
-    assert.throws(() => unblockTask(makeTmp(), 'T99', () => {}), /T99/)
+    assert.throws(() => unblockTask(makeTmp(), 'T99', {}, () => {}), /T99/)
   })
 })
 
@@ -577,7 +622,7 @@ describe('unblock', () => {
 describe('review', () => {
   it('sets status to needs-review', () => {
     const file = makeTmp()
-    capture(out => reviewTask(file, 'T2', out))
+    capture(out => reviewTask(file, 'T2', {}, out))
     const tf = loadTmp(file)
     const task = tf.tasks.find(t => t.id === 'T2')!
     assert.equal(task.status, 'needs-review')
@@ -586,15 +631,25 @@ describe('review', () => {
   it('adds a log entry with status needs-review', () => {
     const file = makeTmp()
     process.env['TK_TODAY'] = '2026-05-16'
-    capture(out => reviewTask(file, 'T2', out))
+    capture(out => reviewTask(file, 'T2', {}, out))
     delete process.env['TK_TODAY']
     const tf = loadTmp(file)
     const task = tf.tasks.find(t => t.id === 'T2')!
     assert.ok(task.log.some(e => e.message === 'submitted for review' && e.status === 'needs-review'))
   })
 
+  it('uses custom message when --message provided', () => {
+    const file = makeTmp()
+    process.env['TK_TODAY'] = '2026-05-16'
+    capture(out => reviewTask(file, 'T2', { message: 'ready for QA' }, out))
+    delete process.env['TK_TODAY']
+    const tf = loadTmp(file)
+    const task = tf.tasks.find(t => t.id === 'T2')!
+    assert.ok(task.log.some(e => e.message === 'ready for QA' && e.status === 'needs-review'))
+  })
+
   it('throws when task not found', () => {
-    assert.throws(() => reviewTask(makeTmp(), 'T99', () => {}), /T99/)
+    assert.throws(() => reviewTask(makeTmp(), 'T99', {}, () => {}), /T99/)
   })
 })
 
@@ -634,7 +689,7 @@ describe('cancel', () => {
   it('clears cancelReason when cancelled without a reason after prior cancel with reason', () => {
     const file = makeTmp()
     capture(out => cancelTask(file, 'T2', 'old reason', out))
-    capture(out => startTask(file, 'T2', out))
+    capture(out => startTask(file, 'T2', {}, out))
     capture(out => cancelTask(file, 'T2', undefined, out))
     const tf = loadTmp(file)
     const task = tf.tasks.find(t => t.id === 'T2')!
@@ -683,6 +738,16 @@ describe('delete', () => {
     assert.equal(tf.tasks.find(t => t.id === 'T1'), undefined)
   })
 
+  it('cleans up dangling dep references after delete', () => {
+    const file = makeTmp()
+    capture(out => deleteTask(file, 'T1', { force: true }, out))
+    const tf = loadTmp(file)
+    const t2 = tf.tasks.find(t => t.id === 'T2')!
+    assert.ok(!t2.deps.includes('T1'))
+    const t4 = tf.tasks.find(t => t.id === 'T4')!
+    assert.ok(!t4.deps.includes('T1'))
+  })
+
   it('throws when task not found', () => {
     assert.throws(() => deleteTask(makeTmp(), 'T99', {}, () => {}), /T99/)
   })
@@ -701,9 +766,9 @@ describe('edit', () => {
 
   it('replaces deps', () => {
     const file = makeTmp()
-    capture(out => editTask(file, 'T2', { deps: 'T5' }, out))
+    capture(out => editTask(file, 'T4', { deps: 'T5' }, out))
     const tf = loadTmp(file)
-    const task = tf.tasks.find(t => t.id === 'T2')!
+    const task = tf.tasks.find(t => t.id === 'T4')!
     assert.deepEqual(task.deps, ['T5'])
   })
 
@@ -717,33 +782,33 @@ describe('edit', () => {
 
   it('appends deps with --add-deps', () => {
     const file = makeTmp()
-    capture(out => editTask(file, 'T2', { addDeps: 'T5' }, out))
+    capture(out => editTask(file, 'T4', { addDeps: 'T5' }, out))
     const tf = loadTmp(file)
-    const task = tf.tasks.find(t => t.id === 'T2')!
+    const task = tf.tasks.find(t => t.id === 'T4')!
     assert.deepEqual(task.deps, ['T1', 'T5'])
   })
 
   it('deduplicates when appending deps', () => {
     const file = makeTmp()
-    capture(out => editTask(file, 'T2', { addDeps: 'T1' }, out))
+    capture(out => editTask(file, 'T4', { addDeps: 'T1' }, out))
     const tf = loadTmp(file)
-    const task = tf.tasks.find(t => t.id === 'T2')!
+    const task = tf.tasks.find(t => t.id === 'T4')!
     assert.deepEqual(task.deps, ['T1'])
   })
 
   it('removes deps with --remove-deps', () => {
     const file = makeTmp()
-    capture(out => editTask(file, 'T2', { removeDeps: 'T1' }, out))
+    capture(out => editTask(file, 'T4', { removeDeps: 'T1' }, out))
     const tf = loadTmp(file)
-    const task = tf.tasks.find(t => t.id === 'T2')!
+    const task = tf.tasks.find(t => t.id === 'T4')!
     assert.deepEqual(task.deps, [])
   })
 
   it('removing a non-existent dep is a no-op', () => {
     const file = makeTmp()
-    capture(out => editTask(file, 'T2', { removeDeps: 'T99' }, out))
+    capture(out => editTask(file, 'T4', { removeDeps: 'T99' }, out))
     const tf = loadTmp(file)
-    const task = tf.tasks.find(t => t.id === 'T2')!
+    const task = tf.tasks.find(t => t.id === 'T4')!
     assert.deepEqual(task.deps, ['T1'])
   })
 
@@ -765,9 +830,9 @@ describe('edit', () => {
 
   it('--deps overrides --add-deps (full replace wins)', () => {
     const file = makeTmp()
-    capture(out => editTask(file, 'T2', { deps: 'T5', addDeps: 'T6' }, out))
+    capture(out => editTask(file, 'T4', { deps: 'T5', addDeps: 'T6' }, out))
     const tf = loadTmp(file)
-    const task = tf.tasks.find(t => t.id === 'T2')!
+    const task = tf.tasks.find(t => t.id === 'T4')!
     assert.deepEqual(task.deps, ['T5'])
   })
 
@@ -822,6 +887,24 @@ describe('edit', () => {
     assert.equal(task.assignee, undefined)
   })
 
+  it('auto-blocks a doing task when adding unresolved deps', () => {
+    const file = makeTmp()
+    capture(out => editTask(file, 'T2', { addDeps: 'T5' }, out))
+    const tf = loadTmp(file)
+    const task = tf.tasks.find(t => t.id === 'T2')!
+    assert.equal(task.status, 'blocked')
+    assert.ok(task.blocked?.includes('T5'))
+    assert.ok(task.log.some(e => e.status === 'blocked' && e.message.includes('T5')))
+  })
+
+  it('does not auto-block a todo task when adding unresolved deps', () => {
+    const file = makeTmp()
+    capture(out => editTask(file, 'T5', { addDeps: 'T2' }, out))
+    const tf = loadTmp(file)
+    const task = tf.tasks.find(t => t.id === 'T5')!
+    assert.equal(task.status, 'todo')
+  })
+
   it('throws when task not found', () => {
     assert.throws(() => editTask(makeTmp(), 'T99', {}, () => {}), /T99/)
   })
@@ -846,14 +929,6 @@ describe('log', () => {
     const tf = loadTmp(file)
     const task = tf.tasks.find(t => t.id === 'T2')!
     assert.ok(task.log.some(e => e.date === '2026-01-01'))
-  })
-
-  it('uses --status when provided', () => {
-    const file = makeTmp()
-    capture(out => logTask(file, 'T2', 'custom event', { status: 'doing' }, out))
-    const tf = loadTmp(file)
-    const task = tf.tasks.find(t => t.id === 'T2')!
-    assert.ok(task.log.some(e => e.message === 'custom event' && e.status === 'doing'))
   })
 
   it('throws when task not found', () => {

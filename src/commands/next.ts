@@ -8,10 +8,10 @@ export function nextTask(filePath: string, opts: { json?: boolean }, out: (s: st
   const all = flatten(file.tasks)
 
   const actionable = all.filter(
-    (t) => (t.status === 'doing' || t.status === 'todo') && unresolvedDeps(file, t).length === 0,
+    (t) => t.status === 'todo' && unresolvedDeps(file, t).length === 0,
   )
 
-  const task = actionable.find((t) => t.status === 'doing') ?? actionable.find((t) => t.status === 'todo')
+  const task = actionable[0]
 
   if (opts.json) {
     out(JSON.stringify(task ?? null, null, 2))
@@ -29,7 +29,7 @@ export function nextTask(filePath: string, opts: { json?: boolean }, out: (s: st
 export function registerNext(program: Command): void {
   program
     .command('next')
-    .description('Show the next actionable task (no unmet deps, status todo or doing)')
+    .description('Show the next actionable task (status todo with no unmet dependencies)')
     .option('--json', 'output as JSON')
     .action(withErrorHandler((filePath, opts: { json?: boolean }) => {
       nextTask(filePath, opts)

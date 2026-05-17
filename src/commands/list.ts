@@ -66,7 +66,7 @@ export function listTasks(filePath: string, opts: ListOptions, out: (s: string) 
 export function registerList(program: Command): void {
   program
     .command('list')
-    .description('List tasks, optionally filtered by status or tag')
+    .description('List tasks, optionally filtered by status, tag, priority, assignee, or due date. Without --status, filters apply across all statuses including done and cancelled.')
     .option('--status <status>', 'filter by status (todo, doing, done, blocked, cancelled, needs-review)')
     .option('--tag <tag>', 'filter by tag')
     .option('--priority <level>', 'filter by priority (high, medium, low)')

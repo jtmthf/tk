@@ -1,7 +1,7 @@
 import { describe, it } from 'node:test'
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
-import { flatten, findById, requireTask, unresolvedDeps, load, save, findDependents, removeTask } from './store.ts'
+import { flatten, findById, requireTask, unresolvedDeps, load, save, findDependents, removeTask, removeDepsFromAllTasks } from './store.ts'
 import type { Task, TaskFile } from './types.ts'
 import { TaskNotFoundError } from './errors.ts'
 
@@ -59,6 +59,14 @@ describe('flatten', () => {
       flatten([a1, b1]).map((t) => t.id),
       ['A1', 'A2', 'B1', 'B2'],
     )
+  })
+
+  it('deduplicates tasks referenced in multiple places', () => {
+    const shared = makeTask({ id: 'S1' })
+    const a1 = makeTask({ id: 'A1', subtasks: [shared] })
+    // Simulate data integrity bug: shared also appears at top level
+    const result = flatten([a1, shared])
+    assert.deepEqual(result.map((t) => t.id), ['A1', 'S1'])
   })
 })
 
@@ -171,6 +179,29 @@ describe('unresolvedDeps', () => {
     const parent = makeTask({ id: 'T1', subtasks: [sub] })
     const task = makeTask({ id: 'T3', deps: ['T2'] })
     assert.deepEqual(unresolvedDeps(makeFile([parent, task]), task), [])
+  })
+})
+
+// ─── removeDepsFromAllTasks
+
+describe('removeDepsFromAllTasks', () => {
+  it('removes the deleted id from all task deps', () => {
+    const t1 = makeTask({ id: 'T1' })
+    const t2 = makeTask({ id: 'T2', deps: ['T1'] })
+    const t3 = makeTask({ id: 'T3', deps: ['T1', 'T2'] })
+    const file = makeFile([t1, t2, t3])
+    removeDepsFromAllTasks(file, 'T1')
+    assert.deepEqual(t2.deps, [])
+    assert.deepEqual(t3.deps, ['T2'])
+  })
+
+  it('removes deps from subtasks too', () => {
+    const t1 = makeTask({ id: 'T1' })
+    const sub = makeTask({ id: 'S1', deps: ['T1'] })
+    const parent = makeTask({ id: 'P1', subtasks: [sub] })
+    const file = makeFile([t1, parent])
+    removeDepsFromAllTasks(file, 'T1')
+    assert.deepEqual(sub.deps, [])
   })
 })
 

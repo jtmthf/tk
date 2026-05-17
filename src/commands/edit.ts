@@ -1,5 +1,5 @@
 import type { Command } from 'commander'
-import { load, save, requireTask } from '../store.ts'
+import { load, save, requireTask, unresolvedDeps } from '../store.ts'
 import { withErrorHandler } from '../ui.ts'
 
 export interface EditOptions {
@@ -16,6 +16,10 @@ export interface EditOptions {
   clearDue?: boolean
   assignee?: string
   clearAssignee?: boolean
+}
+
+function today(): string {
+  return process.env['TK_TODAY'] ?? new Date().toISOString().split('T')[0]!
 }
 
 function csvList(s: string): string[] {
@@ -39,6 +43,20 @@ export function editTask(filePath: string, id: string, opts: EditOptions, out: (
     if (opts.removeDeps) {
       const toRemove = new Set(csvList(opts.removeDeps))
       task.deps = task.deps.filter((d) => !toRemove.has(d))
+    }
+  }
+
+  // Enforce dependency integrity: if a doing task gains unmet deps, block it
+  if (task.status === 'doing') {
+    const unresolved = unresolvedDeps(file, task)
+    if (unresolved.length > 0) {
+      task.status = 'blocked'
+      task.blocked = `waiting on ${unresolved.join(', ')}`
+      task.log.push({
+        date: today(),
+        message: `blocked: waiting on ${unresolved.join(', ')}`,
+        status: 'blocked',
+      })
     }
   }
 

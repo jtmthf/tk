@@ -18,9 +18,11 @@ export function save(filePath: string, file: TaskFile): void {
   fs.writeFileSync(filePath, serialize(file), 'utf8')
 }
 
-/** Returns a flat list of all tasks (including subtasks at any depth). */
+/** Returns a flat list of all tasks (including subtasks at any depth).
+ *  Guarantees unique IDs — a task referenced in multiple places is returned once. */
 export function flatten(tasks: Task[]): Task[] {
-  return tasks.flatMap((t) => [t, ...flatten(t.subtasks)])
+  const flat = tasks.flatMap((t) => [t, ...flatten(t.subtasks)])
+  return [...new Map(flat.map((t) => [t.id, t])).values()]
 }
 
 /** Finds a task by ID across the entire tree. Returns `undefined` if not found. */
@@ -73,6 +75,13 @@ function removeFromSubtasks(parent: Task, id: string): Task | undefined {
   }
 
   return undefined
+}
+
+/** Removes `deletedId` from the `deps` array of every task in the file. */
+export function removeDepsFromAllTasks(file: TaskFile, deletedId: string): void {
+  for (const t of flatten(file.tasks)) {
+    t.deps = t.deps.filter((d) => d !== deletedId)
+  }
 }
 
 /** Returns IDs of tasks that have unmet dependencies (deps not yet `done`). */

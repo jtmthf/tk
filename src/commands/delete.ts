@@ -1,5 +1,5 @@
 import type { Command } from 'commander'
-import { load, save, requireTask, findDependents, removeTask } from '../store.ts'
+import { load, save, requireTask, findDependents, removeTask, removeDepsFromAllTasks } from '../store.ts'
 import { withErrorHandler } from '../ui.ts'
 
 export interface DeleteOptions {
@@ -57,6 +57,7 @@ export function deleteTask(filePath: string, id: string, opts: DeleteOptions, ou
     }
   }
 
+  removeDepsFromAllTasks(file, id)
   save(filePath, file)
 
   const subMsg = opts.keepSubtasks && subCount > 0

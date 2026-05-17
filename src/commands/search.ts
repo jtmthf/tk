@@ -31,7 +31,7 @@ export function searchTasks(filePath: string, query: string, opts: { json?: bool
 export function registerSearch(program: Command): void {
   program
     .command('search <query>')
-    .description('Full-text search across task titles and log entries')
+    .description('Case-insensitive substring search across task titles and log entry messages')
     .option('--json', 'output as JSON')
     .action(withErrorHandler((filePath, query: string, opts: { json?: boolean }) => {
       searchTasks(filePath, query, opts)

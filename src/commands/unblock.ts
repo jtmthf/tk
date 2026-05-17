@@ -19,10 +19,10 @@ function inferPreviousStatus(task: Task): TaskStatus {
   }
   if (blockedIdx === -1) return 'todo'
 
-  // Walk backward from the blocked entry to find the previous status event
+  // Walk backward from the blocked entry to find the previous *non-blocked* status event
   for (let i = blockedIdx - 1; i >= 0; i--) {
     const status = task.log[i]!.status
-    if (status !== undefined) {
+    if (status !== undefined && status !== 'blocked') {
       return status
     }
   }
@@ -30,24 +30,25 @@ function inferPreviousStatus(task: Task): TaskStatus {
   return 'todo'
 }
 
-export function unblockTask(filePath: string, id: string, out: (s: string) => void = console.log): void {
+export function unblockTask(filePath: string, id: string, opts: { message?: string }, out: (s: string) => void = console.log): void {
   const file = load(filePath)
   const task = requireTask(file, id)
 
   const restoredStatus = inferPreviousStatus(task)
   task.status = restoredStatus
   delete task.blocked
-  task.log.push({ date: today(), message: 'unblocked', status: restoredStatus })
+  task.log.push({ date: today(), message: opts.message ?? 'unblocked', status: restoredStatus })
 
   save(filePath, file)
-  out(`Unblocked ${id} → ${restoredStatus}`)
+  out(`Unblocked ${id} (blocked → ${restoredStatus})`)
 }
 
 export function registerUnblock(program: Command): void {
   program
     .command('unblock <id>')
     .description('Clear a block — transitions to [>] if was previously doing, otherwise [ ]')
-    .action(withErrorHandler((filePath, id: string) => {
-      unblockTask(filePath, id)
+    .option('-m, --message <msg>', 'custom log message')
+    .action(withErrorHandler((filePath, id: string, opts: { message?: string }) => {
+      unblockTask(filePath, id, opts)
     }))
 }
