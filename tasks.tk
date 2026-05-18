@@ -1,0 +1,36 @@
+# Tasks
+
+## Tasks
+
+- [x] **T1** — Set up monorepo root scaffolding (pnpm + turborepo + base config)
+  - tags: infra
+  - log:
+    - 2026-05-17 — started [doing]
+    - 2026-05-17 — done [done]
+
+- [x] **T2** — Create @tk/core package (types, parser, store, graph, operations, etc.)
+  - deps: T1
+  - tags: core
+  - log:
+    - 2026-05-17 — started [doing]
+    - 2026-05-17 — done [done]
+
+- [x] **T3** — Create @tk/cli package stubs (Commander wiring, file layout)
+  - deps: T2
+  - tags: cli
+  - log:
+    - 2026-05-17 — started [doing]
+    - 2026-05-17 — done [done]
+
+- [x] **T4** — Rewrite CLI commands as thin wrappers (delegate to @tk/core)
+  - deps: T3
+  - tags: cli, refactor
+  - log:
+    - 2026-05-17 — done [done]
+
+- [x] **T5** — Remove old root src/ and finalize (cleanup, verify global link)
+  - deps: T4
+  - tags: cleanup
+  - log:
+    - 2026-05-17 — started [doing]
+    - 2026-05-17 — done [done]

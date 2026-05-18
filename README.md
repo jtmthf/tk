@@ -43,7 +43,9 @@ npm link        # registers `tk` globally
 tk init                          # create tasks.tk in the current directory
 tk add "Set up CI pipeline"      # T1
 tk add "Write tests" --deps T1   # T2 depends on T1
-tk start T1                      # mark T1 as in progress
+tk start T1 T2                   # mark T1 and T2 as in progress
+tk bulk T1 T2 --tag-add sprint --log "picked up"
+                                 # add tags and log to multiple tasks
 tk done T1                       # mark T1 as done
 tk next                          # show the next actionable task
 tk list --status doing           # list all in-progress tasks
@@ -115,15 +117,18 @@ Tasks are stored in a single plain-text file (default: `tasks.tk`). The format i
 |---------|-------------|
 | `tk init [--force]` | Create a new `tasks.tk` file |
 | `tk add <title>` | Add a new task. `--parent <id>`, `--deps <ids>`, `--tags <tags>` |
-| `tk start <id> [-m <msg>]` | Mark as doing |
-| `tk done <id> [-m <msg>]` | Mark as done |
-| `tk block <id> <reason>` | Mark as blocked with reason |
-| `tk unblock <id> [-m <msg>]` | Restore previous status (doing → doing, otherwise todo) |
-| `tk review <id> [-m <msg>]` | Mark as needs-review |
-| `tk cancel <id> [reason]` | Mark as cancelled |
-| `tk delete <id> [--keep-subtasks] [--force]` | Delete a task. `--force` ignores dependent tasks |
-| `tk edit <id>` | Edit metadata: `--title`, `--deps`, `--tags`, `--add-deps`, `--remove-deps`, `--add-tags`, `--remove-tags`, `--priority`, `--clear-priority`, `--due`, `--clear-due`, `--assignee`, `--clear-assignee` |
-| `tk log <id> <message> [--date <YYYY-MM-DD>]` | Append a log entry |
+| `tk start <ids...> [-m <msg>]` | Mark one or more tasks as doing |
+| `tk done <ids...> [-m <msg>]` | Mark one or more tasks as done |
+| `tk block <ids...> --reason <reason>` | Mark one or more tasks as blocked |
+| `tk unblock <ids...> [-m <msg>]` | Clear block and restore previous status |
+| `tk review <ids...> [-m <msg>]` | Mark one or more tasks as needs-review |
+| `tk cancel <ids...> [--reason <reason>]` | Cancel one or more tasks |
+| `tk delete <ids...> [--keep-subtasks] [--force]` | Delete tasks. `--force` ignores dependent tasks |
+| `tk edit <ids...>` | Edit metadata for multiple tasks: `--title`, `--deps`, `--tags`, `--add-deps`, `--remove-deps`, `--add-tags`, `--remove-tags`, `--priority`, `--clear-priority`, `--due`, `--clear-due`, `--assignee`, `--clear-assignee` |
+| `tk log <ids...> -m <message> [--date <YYYY-MM-DD>]` | Append a log entry to one or more tasks |
+| `tk bulk <ids...>` | Apply combined changes: `--start`, `--done`, `--block`, `--block-reason`, `--unblock`, `--cancel`, `--cancel-reason`, `--review`, `--tag-add`, `--tag-rm`, `--dep-add`, `--dep-rm`, `--priority`, `--due`, `--assignee`, `--title`, `--log`, `-m` |
+| `tk export [--format csv\|json] [--output <file>]` | Export tasks. Supports all `list` filters |
+| `tk import <file> [--format csv\|json] [--dry-run] [--replace]` | Import tasks from CSV or JSON. Upserts by ID |
 
 ### Global Options
 
@@ -175,6 +180,38 @@ tk list --assignee alice --status doing
 tk edit T2 --title "Write DB migrations"
 tk edit T2 --add-tags urgent --priority high
 tk edit T2 --remove-deps T1 --add-deps T4
+```
+
+### Bulk Operations
+
+```bash
+# Start multiple tasks at once
+tk start T1 T2 T3
+
+# Block multiple tasks with the same reason
+tk block T4 T5 --reason "waiting on API review"
+
+# Combined update: start + tag + log in one command
+tk bulk T1 T2 --start --tag-add sprint --log "picked up"
+
+# Update metadata on multiple tasks
+tk bulk T1 T2 T3 --priority high --due 2026-06-01
+```
+
+### Import / Export
+
+```bash
+# Export all tasks as CSV or JSON
+tk export --format csv --output tasks.csv
+tk export --format json --output tasks.json
+
+# Export only in-progress tasks
+tk export --status doing --format json
+
+# Import tasks from a file (upserts by ID, leaves others untouched)
+tk import tasks.csv
+tk import tasks.json --dry-run   # preview without saving
+tk import tasks.csv --replace     # clear existing tasks first
 ```
 
 ### Execution Planning
