@@ -4,7 +4,7 @@ description: Text-based task tracker for humans and agents. Use `tk <cmd>` to ma
 license: MIT
 compatibility: Requires the `tk` CLI binary from the tk project. Install globally with `npm install -g tk`, or run via `npm link` in development.
 metadata:
-  version: "0.1.0"
+  version: '0.1.0'
   project: tk
   repository: https://github.com/anomalyco/tk
 ---
@@ -57,14 +57,14 @@ A `.tk` file has a project title, a `## Tasks` section, and a `## Legend` footer
 
 ### Status Markers
 
-| Marker | Status       | Meaning                        |
-|--------|-------------|--------------------------------|
-| `[ ]`  | todo        | Not yet started                |
-| `[>]`  | doing       | In progress                    |
-| `[x]`  | done        | Completed                      |
-| `[!]`  | blocked     | Cannot proceed                 |
-| `[-]`  | cancelled   | No longer needed               |
-| `[?]`  | needs-review| Awaiting review                |
+| Marker | Status       | Meaning          |
+| ------ | ------------ | ---------------- |
+| `[ ]`  | todo         | Not yet started  |
+| `[>]`  | doing        | In progress      |
+| `[x]`  | done         | Completed        |
+| `[!]`  | blocked      | Cannot proceed   |
+| `[-]`  | cancelled    | No longer needed |
+| `[?]`  | needs-review | Awaiting review  |
 
 ### Task Properties
 
@@ -96,10 +96,12 @@ Read commands only need `load()`. Write commands `load()` + `save()`. Every writ
 ### Status Changes
 
 Status transitions that append a log entry:
+
 - `start` → logs `started`
 - `done` → logs `done`
 
 Status transitions that do NOT log:
+
 - `block`, `unblock`, `review`, `cancel`
 
 ### ID Generation
@@ -121,6 +123,7 @@ Status transitions that do NOT log:
 - **Output formats**: text (default), `--json` (structured data), `--dot` (Graphviz), `--mermaid` (Mermaid diagram for GitHub/Notion/GitLab)
 
 Use `tk plan` when the user wants to understand:
+
 - What order tasks should be done in
 - What can be done in parallel
 - What's the bottleneck / critical path
@@ -137,29 +140,29 @@ Each command is documented in full in [references/COMMANDS.md](references/COMMAN
 
 ### Read Commands
 
-| Command | Purpose |
-|---------|---------|
-| `tk list [--status] [--tag] [--json]` | List all tasks (flattened), optionally filtered |
-| `tk show <id> [--json]` | Show full details of a task |
-| `tk next [--json]` | Find the next actionable task |
-| `tk tree [id]` | Render the task hierarchy as an indented tree |
-| `tk deps <id> [--json]` | Show what a task depends on and what depends on it |
-| `tk search <query> [--json]` | Full-text search across titles and log messages |
+| Command                                     | Purpose                                                                  |
+| ------------------------------------------- | ------------------------------------------------------------------------ |
+| `tk list [--status] [--tag] [--json]`       | List all tasks (flattened), optionally filtered                          |
+| `tk show <id> [--json]`                     | Show full details of a task                                              |
+| `tk next [--json]`                          | Find the next actionable task                                            |
+| `tk tree [id]`                              | Render the task hierarchy as an indented tree                            |
+| `tk deps <id> [--json]`                     | Show what a task depends on and what depends on it                       |
+| `tk search <query> [--json]`                | Full-text search across titles and log messages                          |
 | `tk plan [id] [--json] [--dot] [--mermaid]` | Compute optimal execution plan (waves + critical path + cycle detection) |
 
 ### Write Commands
 
-| Command | Purpose |
-|---------|---------|
-| `tk add <title> [--parent] [--deps] [--tags]` | Create a new task |
-| `tk start <id>` | Mark a task as doing |
-| `tk done <id>` | Mark a task as done |
-| `tk block <id> <reason>` | Block a task with a reason |
-| `tk unblock <id>` | Unblock a task (resets to todo) |
-| `tk review <id>` | Mark a task as needs-review |
-| `tk cancel <id> [reason]` | Cancel a task with an optional reason |
-| `tk edit <id> [--title] [--deps] [--tags]` | Modify task fields |
-| `tk log <id> <message> [--date]` | Append a dated log entry |
+| Command                                       | Purpose                               |
+| --------------------------------------------- | ------------------------------------- |
+| `tk add <title> [--parent] [--deps] [--tags]` | Create a new task                     |
+| `tk start <id>`                               | Mark a task as doing                  |
+| `tk done <id>`                                | Mark a task as done                   |
+| `tk block <id> <reason>`                      | Block a task with a reason            |
+| `tk unblock <id>`                             | Unblock a task (resets to todo)       |
+| `tk review <id>`                              | Mark a task as needs-review           |
+| `tk cancel <id> [reason]`                     | Cancel a task with an optional reason |
+| `tk edit <id> [--title] [--deps] [--tags]`    | Modify task fields                    |
+| `tk log <id> <message> [--date]`              | Append a dated log entry              |
 
 ### JSON Output
 

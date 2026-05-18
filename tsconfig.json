@@ -13,5 +13,6 @@
     "noEmit": true,
     "skipLibCheck": true
   },
-  "exclude": ["node_modules"]
+  "include": ["packages/*/src/**/*.ts"],
+  "exclude": ["node_modules", ".turbo"]
 }

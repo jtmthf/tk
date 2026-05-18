@@ -2,19 +2,27 @@
   "name": "tk-monorepo",
   "private": true,
   "type": "module",
-  "packageManager": "pnpm@11.0.9",
-  "engines": {
-    "node": ">=24"
-  },
   "scripts": {
+    "lint": "oxlint .",
+    "lint:fix": "oxlint --fix .",
+    "format": "oxfmt --check .",
+    "format:fix": "oxfmt .",
     "test": "turbo run test",
     "typecheck": "turbo run typecheck"
-  },
-  "devDependencies": {
-    "turbo": "^2.5.0"
   },
   "dependencies": {
     "chalk": "^5.6.2",
     "commander": "^14.0.3"
-  }
+  },
+  "devDependencies": {
+    "oxfmt": "^0.50.0",
+    "oxlint": "^1.65.0",
+    "oxlint-tsgolint": "^0.22.1",
+    "turbo": "^2.5.0",
+    "typescript": "^5.8.3"
+  },
+  "engines": {
+    "node": ">=24"
+  },
+  "packageManager": "pnpm@11.0.9"
 }

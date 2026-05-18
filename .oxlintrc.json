@@ -1,0 +1,78 @@
+{
+  "$schema": "./node_modules/oxlint/configuration_schema.json",
+  "plugins": ["eslint", "typescript", "unicorn", "import", "node", "promise", "oxc"],
+  "categories": {
+    "correctness": "error",
+    "suspicious": "error",
+    "pedantic": "warn",
+    "perf": "warn",
+    "style": "warn"
+  },
+  "options": {
+    "typeAware": true,
+    "typeCheck": true,
+    "reportUnusedDisableDirectives": "warn"
+  },
+  "env": {
+    "node": true,
+    "es6": true
+  },
+  "rules": {
+    "no-console": "off",
+    "typescript/no-explicit-any": "warn",
+    "func-style": "off",
+    "max-params": "off",
+    "id-length": "off",
+    "no-ternary": "off",
+    "no-magic-numbers": "off",
+    "import/no-named-export": "off",
+    "import/group-exports": "off",
+    "import/no-nodejs-modules": "off",
+    "import/max-dependencies": "off",
+    "import/exports-last": "off",
+    "sort-imports": "off",
+    "max-statements": "off",
+    "max-lines-per-function": "off",
+    "max-lines": "off",
+    "no-continue": "off",
+    "init-declarations": "off",
+    "no-negated-condition": "off",
+    "no-underscore-dangle": "off",
+    "require-unicode-regexp": "off",
+    "max-classes-per-file": "off",
+    "no-inline-comments": "off",
+    "no-duplicates": "off",
+    "unicorn/no-null": "off",
+    "unicorn/new-for-builtins": "off",
+    "unicorn/no-immediate-mutation": "off",
+    "unicorn/no-array-callback-reference": "off",
+    "unicorn/prefer-ternary": "off",
+    "unicorn/no-negated-condition": "off",
+    "oxc/branches-sharing-code": "off",
+    "typescript/prefer-readonly-parameter-types": "off",
+    "typescript/strict-boolean-expressions": "off",
+    "typescript/no-unsafe-type-assertion": "off",
+    "no-nested-ternary": "off",
+    "unicorn/no-nested-ternary": "off",
+    "max-depth": "off",
+    "strict-void-return": "off",
+    "consistent-type-specifier-style": "off"
+  },
+  "overrides": [
+    {
+      "files": ["**/*.test.ts"],
+      "rules": {
+        "typescript/no-floating-promises": "off",
+        "typescript/no-unsafe-member-access": "off",
+        "typescript/no-unsafe-assignment": "off",
+        "typescript/no-unsafe-call": "off",
+        "typescript/no-unsafe-argument": "off",
+        "typescript/strict-boolean-expressions": "off",
+        "typescript/prefer-readonly-parameter-types": "off",
+        "typescript/no-unsafe-type-assertion": "off",
+        "typescript/no-explicit-any": "off"
+      }
+    }
+  ],
+  "ignorePatterns": ["node_modules/", ".turbo/", "*.js"]
+}

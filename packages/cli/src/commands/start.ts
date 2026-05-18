@@ -1,14 +1,19 @@
-import type { Command } from 'commander'
-import { load, save, startTask as coreStartTask } from '@tk/core'
-import { withErrorHandler } from '../ui.ts'
+import type { Command } from 'commander';
+import { startTask as coreStartTask, load, save } from '@tk/core';
+import { withErrorHandler } from '../ui.ts';
 
-export function startTask(filePath: string, ids: string[], opts: { message?: string }, out: (s: string) => void = console.log): void {
-  const file = load(filePath)
+export function startTask(
+  filePath: string,
+  ids: string[],
+  opts: { message?: string },
+  out: (s: string) => void = console.log,
+): void {
+  const file = load(filePath);
   for (const id of ids) {
-    coreStartTask(file, id, opts.message ? { message: opts.message } : {})
+    coreStartTask(file, id, opts.message ? { message: opts.message } : {});
   }
-  save(filePath, file)
-  out(`Started ${ids.join(', ')}`)
+  save(filePath, file);
+  out(`Started ${ids.join(', ')}`);
 }
 
 export function registerStart(program: Command): void {
@@ -16,7 +21,9 @@ export function registerStart(program: Command): void {
     .command('start <ids...>')
     .description('Mark one or more tasks as doing ([ ] → [>])')
     .option('-m, --message <msg>', 'custom log message')
-    .action(withErrorHandler((filePath, ids: string[], opts: { message?: string }) => {
-      startTask(filePath, ids, opts)
-    }))
+    .action(
+      withErrorHandler((filePath, ids: string[], opts: { message?: string }) => {
+        startTask(filePath, ids, opts);
+      }),
+    );
 }

@@ -1,21 +1,24 @@
-import type { Command } from 'commander'
-import { save } from '@tk/core'
-import type { TaskFile } from '@tk/core'
-import fs from 'node:fs'
-import { withErrorHandler } from '../ui.ts'
+import type { Command } from 'commander';
+import { save, type TaskFile } from '@tk/core';
+import fs from 'node:fs';
+import { withErrorHandler } from '../ui.ts';
 
 export interface InitOptions {
-  force?: boolean
+  force?: boolean;
 }
 
-export function initTaskFile(filePath: string, opts: InitOptions, out: (s: string) => void = console.log): void {
+export function initTaskFile(
+  filePath: string,
+  opts: InitOptions,
+  out: (s: string) => void = console.log,
+): void {
   if (fs.existsSync(filePath) && !opts.force) {
-    out(`Task file already exists: ${filePath}`)
-    return
+    out(`Task file already exists: ${filePath}`);
+    return;
   }
-  const file: TaskFile = { title: 'Tasks', tasks: [] }
-  save(filePath, file)
-  out(`Initialized ${filePath}`)
+  const file: TaskFile = { tasks: [], title: 'Tasks' };
+  save(filePath, file);
+  out(`Initialized ${filePath}`);
 }
 
 export function registerInit(program: Command): void {
@@ -23,7 +26,9 @@ export function registerInit(program: Command): void {
     .command('init')
     .description('Create a new .tk task file')
     .option('--force', 'overwrite existing file')
-    .action(withErrorHandler((filePath, opts: InitOptions) => {
-      initTaskFile(filePath, opts)
-    }))
+    .action(
+      withErrorHandler((filePath, opts: InitOptions) => {
+        initTaskFile(filePath, opts);
+      }),
+    );
 }

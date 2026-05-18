@@ -59,13 +59,13 @@ Tasks are stored in a single plain-text file (default: `tasks.tk`). The format i
 ### Status Markers
 
 | Marker | Status       |
-|--------|-------------|
-| `[ ]`  | todo        |
-| `[>]`  | doing       |
-| `[x]`  | done        |
-| `[!]`  | blocked     |
-| `[-]`  | cancelled   |
-| `[?]`  | needs-review|
+| ------ | ------------ |
+| `[ ]`  | todo         |
+| `[>]`  | doing        |
+| `[x]`  | done         |
+| `[!]`  | blocked      |
+| `[-]`  | cancelled    |
+| `[?]`  | needs-review |
 
 ### Task Structure
 
@@ -86,62 +86,62 @@ Tasks are stored in a single plain-text file (default: `tasks.tk`). The format i
 
 ### Supported Metadata
 
-| Field        | Description                              |
-|-------------|------------------------------------------|
-| `deps`      | Comma-separated dependency IDs           |
-| `tags`      | Comma-separated tags                     |
-| `priority`  | `high`, `medium`, or `low`               |
-| `due`       | Due date in `YYYY-MM-DD` format          |
-| `assignee`  | Person assigned to the task              |
-| `blocked`   | Reason for block (auto-set by `tk block`)|
-| `cancelReason` | Reason for cancellation               |
-| `log`       | Dated event log with optional status     |
+| Field          | Description                               |
+| -------------- | ----------------------------------------- |
+| `deps`         | Comma-separated dependency IDs            |
+| `tags`         | Comma-separated tags                      |
+| `priority`     | `high`, `medium`, or `low`                |
+| `due`          | Due date in `YYYY-MM-DD` format           |
+| `assignee`     | Person assigned to the task               |
+| `blocked`      | Reason for block (auto-set by `tk block`) |
+| `cancelReason` | Reason for cancellation                   |
+| `log`          | Dated event log with optional status      |
 
 ## CLI Reference
 
 ### Read Commands
 
-| Command | Description |
-|---------|-------------|
-| `tk list` | List all tasks. Supports `--status`, `--tag`, `--priority`, `--assignee`, `--due-before`, `--due-after`, `--sort`, `--json` |
-| `tk show <id>` | Show full details for a task. `--json` for machine-readable output |
-| `tk tree [id]` | Render the task hierarchy. Omit `id` for the full tree |
-| `tk next` | Show the next actionable task (todo with no unmet dependencies) |
-| `tk deps <id>` | Show what blocks this task and what it blocks |
-| `tk search <query>` | Search task titles and log messages |
-| `tk plan [id]` | Compute optimal execution plan: parallel waves + critical path + cycle detection. `--json`, `--dot`, `--mermaid` for alternative output formats |
+| Command             | Description                                                                                                                                     |
+| ------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
+| `tk list`           | List all tasks. Supports `--status`, `--tag`, `--priority`, `--assignee`, `--due-before`, `--due-after`, `--sort`, `--json`                     |
+| `tk show <id>`      | Show full details for a task. `--json` for machine-readable output                                                                              |
+| `tk tree [id]`      | Render the task hierarchy. Omit `id` for the full tree                                                                                          |
+| `tk next`           | Show the next actionable task (todo with no unmet dependencies)                                                                                 |
+| `tk deps <id>`      | Show what blocks this task and what it blocks                                                                                                   |
+| `tk search <query>` | Search task titles and log messages                                                                                                             |
+| `tk plan [id]`      | Compute optimal execution plan: parallel waves + critical path + cycle detection. `--json`, `--dot`, `--mermaid` for alternative output formats |
 
 ### Write Commands
 
-| Command | Description |
-|---------|-------------|
-| `tk init [--force]` | Create a new `tasks.tk` file |
-| `tk add <title>` | Add a new task. `--parent <id>`, `--deps <ids>`, `--tags <tags>` |
-| `tk start <ids...> [-m <msg>]` | Mark one or more tasks as doing |
-| `tk done <ids...> [-m <msg>]` | Mark one or more tasks as done |
-| `tk block <ids...> --reason <reason>` | Mark one or more tasks as blocked |
-| `tk unblock <ids...> [-m <msg>]` | Clear block and restore previous status |
-| `tk review <ids...> [-m <msg>]` | Mark one or more tasks as needs-review |
-| `tk cancel <ids...> [--reason <reason>]` | Cancel one or more tasks |
-| `tk delete <ids...> [--keep-subtasks] [--force]` | Delete tasks. `--force` ignores dependent tasks |
-| `tk edit <ids...>` | Edit metadata for multiple tasks: `--title`, `--deps`, `--tags`, `--add-deps`, `--remove-deps`, `--add-tags`, `--remove-tags`, `--priority`, `--clear-priority`, `--due`, `--clear-due`, `--assignee`, `--clear-assignee` |
-| `tk log <ids...> -m <message> [--date <YYYY-MM-DD>]` | Append a log entry to one or more tasks |
-| `tk bulk <ids...>` | Apply combined changes: `--start`, `--done`, `--block`, `--block-reason`, `--unblock`, `--cancel`, `--cancel-reason`, `--review`, `--tag-add`, `--tag-rm`, `--dep-add`, `--dep-rm`, `--priority`, `--due`, `--assignee`, `--title`, `--log`, `-m` |
-| `tk export [--format csv\|json] [--output <file>]` | Export tasks. Supports all `list` filters |
-| `tk import <file> [--format csv\|json] [--dry-run] [--replace]` | Import tasks from CSV or JSON. Upserts by ID |
+| Command                                                         | Description                                                                                                                                                                                                                                       |
+| --------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `tk init [--force]`                                             | Create a new `tasks.tk` file                                                                                                                                                                                                                      |
+| `tk add <title>`                                                | Add a new task. `--parent <id>`, `--deps <ids>`, `--tags <tags>`                                                                                                                                                                                  |
+| `tk start <ids...> [-m <msg>]`                                  | Mark one or more tasks as doing                                                                                                                                                                                                                   |
+| `tk done <ids...> [-m <msg>]`                                   | Mark one or more tasks as done                                                                                                                                                                                                                    |
+| `tk block <ids...> --reason <reason>`                           | Mark one or more tasks as blocked                                                                                                                                                                                                                 |
+| `tk unblock <ids...> [-m <msg>]`                                | Clear block and restore previous status                                                                                                                                                                                                           |
+| `tk review <ids...> [-m <msg>]`                                 | Mark one or more tasks as needs-review                                                                                                                                                                                                            |
+| `tk cancel <ids...> [--reason <reason>]`                        | Cancel one or more tasks                                                                                                                                                                                                                          |
+| `tk delete <ids...> [--keep-subtasks] [--force]`                | Delete tasks. `--force` ignores dependent tasks                                                                                                                                                                                                   |
+| `tk edit <ids...>`                                              | Edit metadata for multiple tasks: `--title`, `--deps`, `--tags`, `--add-deps`, `--remove-deps`, `--add-tags`, `--remove-tags`, `--priority`, `--clear-priority`, `--due`, `--clear-due`, `--assignee`, `--clear-assignee`                         |
+| `tk log <ids...> -m <message> [--date <YYYY-MM-DD>]`            | Append a log entry to one or more tasks                                                                                                                                                                                                           |
+| `tk bulk <ids...>`                                              | Apply combined changes: `--start`, `--done`, `--block`, `--block-reason`, `--unblock`, `--cancel`, `--cancel-reason`, `--review`, `--tag-add`, `--tag-rm`, `--dep-add`, `--dep-rm`, `--priority`, `--due`, `--assignee`, `--title`, `--log`, `-m` |
+| `tk export [--format csv\|json] [--output <file>]`              | Export tasks. Supports all `list` filters                                                                                                                                                                                                         |
+| `tk import <file> [--format csv\|json] [--dry-run] [--replace]` | Import tasks from CSV or JSON. Upserts by ID                                                                                                                                                                                                      |
 
 ### Global Options
 
-| Option | Description |
-|--------|-------------|
+| Option          | Description                                             |
+| --------------- | ------------------------------------------------------- |
 | `--file <path>` | Use a specific `.tk` file (overrides `TK_FILE` env var) |
-| `--json` | Output as JSON (where supported) |
+| `--json`        | Output as JSON (where supported)                        |
 
 ### Environment Variables
 
-| Variable | Description |
-|----------|-------------|
-| `TK_FILE` | Default path to the task file |
+| Variable   | Description                                                                |
+| ---------- | -------------------------------------------------------------------------- |
+| `TK_FILE`  | Default path to the task file                                              |
 | `TK_TODAY` | Override the current date for log entries (useful for testing/backfilling) |
 
 ## Examples

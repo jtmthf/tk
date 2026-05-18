@@ -2,13 +2,10 @@
   "name": "tk",
   "version": "0.1.0",
   "description": "Text-based task format for humans and agents",
-  "type": "module",
   "bin": {
     "tk": "./src/index.ts"
   },
-  "engines": {
-    "node": ">=24"
-  },
+  "type": "module",
   "scripts": {
     "test": "node --test 'src/**/*.test.ts'",
     "typecheck": "tsc --noEmit"
@@ -21,5 +18,8 @@
   "devDependencies": {
     "@types/node": "^22.0.0",
     "typescript": "^5.8.3"
+  },
+  "engines": {
+    "node": ">=24"
   }
 }

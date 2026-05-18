@@ -47,13 +47,13 @@ Default file: `tasks.tk` in cwd. Override: `--file <path>` or `TK_FILE` env var.
 ### Status markers
 
 | Char | Status       |
-|------|-------------|
-| ` `  | todo        |
-| `>`  | doing       |
-| `x`  | done        |
-| `!`  | blocked     |
-| `-`  | cancelled   |
-| `?`  | needs-review|
+| ---- | ------------ |
+| ` `  | todo         |
+| `>`  | doing        |
+| `x`  | done         |
+| `!`  | blocked      |
+| `-`  | cancelled    |
+| `?`  | needs-review |
 
 ## Monorepo layout
 

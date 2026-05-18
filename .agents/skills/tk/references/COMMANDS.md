@@ -5,6 +5,7 @@ Every command follows the same pattern: load the `.tk` file, operate on it, and 
 ## Date Resolution
 
 Commands that append log entries (`start`, `done`, `log`) use this date resolution order:
+
 1. `TK_TODAY` env var (for test determinism)
 2. `new Date().toISOString().split('T')[0]` (actual today)
 
@@ -21,6 +22,7 @@ tasks list [--status <status>] [--tag <tag>] [--json]
 Flattens all tasks (including subtasks at any depth) and prints one per line.
 
 **Options:**
+
 - `--status` — filter to one of: `todo`, `doing`, `done`, `blocked`, `cancelled`, `needs-review`
 - `--tag` — exact tag match
 - `--json` — output as JSON array
@@ -28,11 +30,23 @@ Flattens all tasks (including subtasks at any depth) and prints one per line.
 **Text output:** `[<marker>] <ID> — <title>` per matching task, or `"No tasks found."` if none match.
 
 **JSON output:** Flat array of full Task objects.
+
 ```json
-[{"id":"T1","title":"...","status":"doing","deps":[],"tags":[],"log":[],"subtasks":[]}]
+[
+  {
+    "id": "T1",
+    "title": "...",
+    "status": "doing",
+    "deps": [],
+    "tags": [],
+    "log": [],
+    "subtasks": []
+  }
+]
 ```
 
 **Examples:**
+
 ```bash
 tasks list                                    # all tasks
 tasks list --status todo                      # only todo tasks
@@ -52,6 +66,7 @@ tasks show <id> [--json]
 Shows full details of a single task by ID. Throws `Task not found: <id>` if the ID doesn't exist.
 
 **Text output:** Multi-line with all populated fields:
+
 ```
 [>] T2 — In-progress task
   status: doing
@@ -70,8 +85,20 @@ Shows full details of a single task by ID. Throws `Task not found: <id>` if the 
 Only fields with values are shown. Empty `deps`, `tags`, `log`, and `subtasks` are omitted. `parent` is only shown if the task is a subtask.
 
 **JSON output:** The full Task object.
+
 ```json
-{"id":"T2","title":"...","status":"doing","deps":["T1"],"tags":["backend"],"log":[{"date":"2026-05-17","message":"started"}],"subtasks":[],"parent":"T1","blocked":"...","cancelReason":"..."}
+{
+  "id": "T2",
+  "title": "...",
+  "status": "doing",
+  "deps": ["T1"],
+  "tags": ["backend"],
+  "log": [{ "date": "2026-05-17", "message": "started" }],
+  "subtasks": [],
+  "parent": "T1",
+  "blocked": "...",
+  "cancelReason": "..."
+}
 ```
 
 ---
@@ -83,6 +110,7 @@ tasks next [--json]
 ```
 
 Finds the most important actionable task. A task is actionable if:
+
 - Its status is `todo` or `doing`
 - All its dependencies are `done` (none are unresolved)
 
@@ -91,6 +119,7 @@ Priority: returns the first task with status `doing`, then the first with status
 **Text output:** `[<marker>] <ID> — <title>` or `"No actionable tasks."`
 
 **JSON output:** The full Task object, or `null`.
+
 ```json
 {"id":"T2","title":"...","status":"doing",...}
 ```
@@ -108,6 +137,7 @@ Renders the task hierarchy as an indented tree. No `--json` option.
 If `id` is provided, renders only the subtree rooted at that task. If omitted, renders all root tasks.
 
 **Output:**
+
 ```
 [ ] T1 — Add login page
   [>] T2 — Wire up auth API
@@ -128,6 +158,7 @@ tasks deps <id> [--json]
 Shows both "depends on" and "required by" relationships for a task.
 
 **Text output:**
+
 ```
 T2 — In-progress task
 
@@ -140,6 +171,7 @@ T2 — In-progress task
 Shows `(none)` if a list is empty.
 
 **JSON output:**
+
 ```json
 {
   "task": {"id":"T2",...},
@@ -163,6 +195,7 @@ Case-insensitive full-text search across task titles and log entry messages. Doe
 **JSON output:** Flat array of matching Task objects.
 
 **Examples:**
+
 ```bash
 tasks search auth                # matches titles and log messages containing "auth"
 tasks search "login page"        # multi-word query
@@ -186,12 +219,14 @@ Computes the optimal execution plan for the project or a specific task. Analyzes
 - **Cycle detection** — if the dependency graph contains a circular reference, the plan cannot be computed and the cycle is reported instead.
 
 **Options:**
+
 - `id` — optional. When provided, scopes the plan to the target task and all its transitive dependencies ("what must I do before T5?").
 - `--json` — output structured JSON with `waves`, `criticalPath`, `hasCycles`, `cycles`, `warnings`, and `totalTasks`.
 - `--dot` — output a Graphviz DOT digraph. Critical path edges are highlighted in red. Useful for `dot -Tsvg > graph.svg`.
 - `--mermaid` — output a Mermaid `graph TD` diagram. Can be pasted into GitHub, GitLab, or Notion for native rendering.
 
 **Text output:**
+
 ```
 ## Execution Plan — <project title>
 
@@ -206,6 +241,7 @@ Computes the optimal execution plan for the project or a specific task. Analyzes
 ```
 
 **Cycle output:**
+
 ```
 ## Execution Plan — <project title>
 
@@ -215,6 +251,7 @@ Computes the optimal execution plan for the project or a specific task. Analyzes
 ```
 
 **Examples:**
+
 ```bash
 tasks plan                                    # full project plan
 tasks plan T5                                 # plan to reach T5
@@ -236,6 +273,7 @@ tasks add <title> [--parent <id>] [--deps <ids>] [--tags <tags>]
 Creates a new task with status `todo`. Auto-generates the next ID by scanning existing tasks for the highest numeric suffix in `^T(\d+)$` and incrementing. Starts at `T1` if no numeric IDs exist.
 
 **Options:**
+
 - `--parent <id>` — make this task a subtask of the given parent. Throws if parent not found.
 - `--deps <ids>` — comma-separated dependency IDs
 - `--tags <tags>` — comma-separated tags
@@ -243,6 +281,7 @@ Creates a new task with status `todo`. Auto-generates the next ID by scanning ex
 **Output:** `"Added <ID> — <title>"`
 
 **Examples:**
+
 ```bash
 tasks add "Add login page"                                       # root task
 tasks add "Add tests" --parent T1                                # subtask
@@ -286,6 +325,7 @@ Sets the task status to `blocked` and stores the reason string. Both args are re
 **Output:** `"Blocked <ID>: <reason>"`
 
 **Example:**
+
 ```bash
 tasks block T3 "waiting on infra team"
 ```
@@ -337,6 +377,7 @@ tasks edit <id> [--title <title>] [--deps <ids>] [--tags <tags>]
 Modifies task fields. Only fields with explicitly provided options are changed; others are left untouched. The `--deps` and `--tags` options perform a full replacement (not append/remove).
 
 **Options:**
+
 - `--title <title>` — replace the task title
 - `--deps <ids>` — replace the entire dependency list (comma-separated)
 - `--tags <tags>` — replace the entire tag list (comma-separated)
@@ -344,6 +385,7 @@ Modifies task fields. Only fields with explicitly provided options are changed; 
 **Output:** `"Updated <ID>"`
 
 **Examples:**
+
 ```bash
 tasks edit T1 --title "Add login page with SSO"           # rename
 tasks edit T2 --deps T1,T3                                # replace deps
@@ -362,11 +404,13 @@ tasks log <id> <message> [--date <date>]
 Appends a dated log entry to the task. The message can be any text (spaces are fine since it's a single argument when quoted or the last positional arg).
 
 **Options:**
+
 - `--date <date>` — date in `YYYY-MM-DD` format. Defaults to today.
 
 **Output:** `"Logged on <ID>: <message>"`
 
 **Examples:**
+
 ```bash
 tasks log T2 "wrote integration tests"
 tasks log T3 "discussed with team" --date 2026-05-15
