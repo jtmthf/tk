@@ -1,0 +1,150 @@
+# Launchpad
+
+## Tasks
+
+- [x] **T1** — Design system foundations
+  - tags: design, ui
+  - priority: high
+  - assignee: alex
+  - log:
+    - 2026-05-10 — started [doing]
+    - 2026-05-12 — color tokens finalized
+    - 2026-05-14 — done [done]
+
+- [x] **T2** — Component library scaffold
+  - deps: T1
+  - tags: frontend, ui
+  - priority: high
+  - assignee: alex
+  - log:
+    - 2026-05-15 — started [doing]
+    - 2026-05-16 — base components exported
+    - 2026-05-17 — done [done]
+
+- [>] **T3** — Authentication flow
+  - deps: T2
+  - tags: frontend, auth
+  - priority: high
+  - due: 2026-05-25
+  - assignee: jordan
+  - log:
+    - 2026-05-18 — started [doing]
+    - 2026-05-18 — login form wired up
+
+- [>] **T4** — OAuth integration (Google, GitHub)
+  - deps: T3
+  - tags: backend, auth
+  - priority: medium
+  - due: 2026-05-28
+  - assignee: sam
+  - log:
+    - 2026-05-18 — started [doing]
+    - 2026-05-18 — started [doing]
+
+- [>] **T5** — Password reset & email verification
+  - deps: T3
+  - tags: backend, auth
+  - priority: medium
+  - due: 2026-06-01
+  - assignee: sam
+  - log:
+    - 2026-05-18 — started [doing]
+    - 2026-05-18 — started [doing]
+
+- [!] **T6** — 2FA / MFA support
+  - deps: T3, T4
+  - tags: backend, auth, security
+  - priority: medium
+  - assignee: sam
+  - blocked: waiting on security review from compliance team
+
+- [>] **T7** — Dashboard layout & navigation
+  - deps: T2
+  - tags: frontend, ui
+  - priority: high
+  - assignee: jordan
+  - log:
+    - 2026-05-17 — started [doing]
+
+- [ ] **T8** — Analytics charts (revenue, users, retention)
+  - deps: T7
+  - tags: frontend, data
+  - priority: medium
+  - due: 2026-06-05
+  - assignee: alex
+
+- [ ] **T9** — Real-time notifications system
+  - deps: T7
+  - tags: frontend, realtime
+  - priority: low
+  - assignee: jordan
+
+- [ ] **T10** — Admin user management panel
+  - deps: T3
+  - tags: frontend, admin
+  - priority: medium
+  - assignee: alex
+
+- [ ] **T11** — Role-based access control (RBAC)
+  - deps: T10
+  - tags: backend, security
+  - priority: high
+  - assignee: sam
+
+- [ ] **T12** — Audit logging
+  - deps: T11
+  - tags: backend, security
+  - priority: medium
+  - assignee: sam
+
+- [>] **T13** — API rate limiting
+  - tags: backend, infra
+  - priority: high
+  - assignee: morgan
+  - log:
+    - 2026-05-18 — started [doing]
+    - 2026-05-18 — Redis adapter configured
+
+- [ ] **T14** — GraphQL API layer
+  - deps: T13
+  - tags: backend, api
+  - priority: medium
+  - assignee: morgan
+
+- [ ] **T15** — Webhook system
+  - deps: T13
+  - tags: backend, api
+  - priority: low
+  - assignee: morgan
+
+- [>] **T16** — CI/CD pipeline
+  - tags: infra, devops
+  - priority: high
+  - assignee: morgan
+  - log:
+    - 2026-05-10 — started [doing]
+    - 2026-05-12 — GitHub Actions workflow created
+    - 2026-05-15 — staging deploy working
+
+- [ ] **T17** — Production deployment
+  - deps: T16
+  - tags: infra, devops
+  - priority: high
+  - assignee: morgan
+
+- [-] **T18** — Native mobile app (iOS)
+  - tags: mobile
+  - priority: low
+  - cancelReason: deprioritized for Q3, will revisit later
+
+- [?] **T19** — Final accessibility audit
+  - deps: T7, T8
+  - tags: qa, a11y
+  - priority: medium
+  - assignee: alex
+
+- [ ] **T20** — Performance optimization pass
+  - deps: T8, T14
+  - tags: perf
+  - priority: low
+  - assignee: jordan

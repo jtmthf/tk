@@ -1,0 +1,99 @@
+*,
+*::before,
+*::after {
+	box-sizing: border-box;
+	margin: 0;
+	padding: 0;
+}
+
+:root {
+	--color-bg: #ffffff;
+	--color-surface: #f7f8fa;
+	--color-surface-hover: #eef0f3;
+	--color-border: #e2e4e9;
+	--color-text: #1a1b1f;
+	--color-text-muted: #6b7280;
+	--color-text-subtle: #9ca3af;
+	--color-accent: #3b82f6;
+	--color-accent-hover: #2563eb;
+	--color-danger: #ef4444;
+	--color-danger-hover: #dc2626;
+	--color-warning: #f59e0b;
+	--color-success: #22c55e;
+
+	--color-status-todo: #6b7280;
+	--color-status-doing: #3b82f6;
+	--color-status-done: #22c55e;
+	--color-status-blocked: #ef4444;
+	--color-status-review: #f59e0b;
+	--color-status-cancelled: #9ca3af;
+
+	--space-1: 4px;
+	--space-2: 8px;
+	--space-3: 12px;
+	--space-4: 16px;
+	--space-5: 24px;
+	--space-6: 32px;
+	--radius: 6px;
+	--radius-lg: 8px;
+	--font-sans: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+	--font-mono: ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, monospace;
+
+	--header-height: 48px;
+	--sidebar-width: 260px;
+}
+
+[data-theme='dark'] {
+	--color-bg: #0d1117;
+	--color-surface: #161b22;
+	--color-surface-hover: #1f242c;
+	--color-border: #30363d;
+	--color-text: #e6edf3;
+	--color-text-muted: #8b949e;
+	--color-text-subtle: #484f58;
+	--color-accent: #58a6ff;
+	--color-accent-hover: #79b8ff;
+	--color-danger: #f85149;
+	--color-danger-hover: #ff7b72;
+	--color-warning: #d29922;
+	--color-success: #3fb950;
+
+	--color-status-todo: #8b949e;
+	--color-status-doing: #58a6ff;
+	--color-status-done: #3fb950;
+	--color-status-blocked: #f85149;
+	--color-status-review: #d29922;
+	--color-status-cancelled: #6e7681;
+}
+
+body {
+	font-family: var(--font-sans);
+	background: var(--color-bg);
+	color: var(--color-text);
+	line-height: 1.5;
+	-webkit-font-smoothing: antialiased;
+}
+
+input,
+textarea,
+select,
+button {
+	font-family: inherit;
+	font-size: inherit;
+}
+
+button {
+	cursor: pointer;
+	border: none;
+	background: none;
+	color: inherit;
+}
+
+a {
+	color: var(--color-accent);
+	text-decoration: none;
+}
+
+a:hover {
+	text-decoration: underline;
+}
