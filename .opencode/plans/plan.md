@@ -88,13 +88,13 @@ getNextActionable(file: TaskFile): Task | undefined
 
 ```ts
 // packages/cli/src/commands/start.ts
-import { load, save, startTask } from '@tk/core'
+import { load, save, startTask } from '@tk/core';
 
 export function startTaskCmd(filePath, id, opts, out = console.log) {
-  const file = load(filePath)
-  startTask(file, id, { message: opts.message })
-  save(filePath, file)
-  out(`Started ${id}`)
+  const file = load(filePath);
+  startTask(file, id, { message: opts.message });
+  save(filePath, file);
+  out(`Started ${id}`);
 }
 ```
 
@@ -165,15 +165,15 @@ export function startTaskCmd(filePath, id, opts, out = console.log) {
      - Add `"packageManager": "pnpm@11.0.9"` (match installed version).
   3. Create `pnpm-workspace.yaml`: `packages:\n  - 'packages/*'`.
   4. Create `turbo.json`:
-      ```json
-      {
-        "$schema": "https://turbo.build/schema.json",
-        "tasks": {
-          "test": { "dependsOn": ["^test"] },
-          "typecheck": { "dependsOn": ["^typecheck"] }
-        }
-      }
-      ```
+     ```json
+     {
+       "$schema": "https://turbo.build/schema.json",
+       "tasks": {
+         "test": { "dependsOn": ["^test"] },
+         "typecheck": { "dependsOn": ["^typecheck"] }
+       }
+     }
+     ```
   5. Update `tsconfig.json`: remove `"include": ["src"]`, keep all compilerOptions. This becomes the base config extended by packages.
   6. Run `mkdir -p packages`.
   7. Run `pnpm install`.
@@ -449,17 +449,23 @@ export function startTaskCmd(filePath, id, opts, out = console.log) {
      - Remove local `levenshteinDistance` and `findSimilarIds` definitions.
      - Keep `formatError`, `handleError`, `withErrorHandler` as-is.
   3. Rewrite each command file. Pattern for each status-transition command (`start`, `done`, `block`, `unblock`, `cancel`, `review`):
-     ```ts
-     import type { Command } from 'commander'
-     import { load, save } from '@tk/core'
-     import { startTask } from '@tk/core'   // adjust function name per command
-     import { withErrorHandler } from '../ui.ts'
 
-     export function startTask(filePath: string, id: string, opts: { message?: string }, out = console.log): void {
-       const file = load(filePath)
-       startTask(file, id, { message: opts.message })
-       save(filePath, file)
-       out(`Started ${id}`)
+     ```ts
+     import type { Command } from 'commander';
+     import { load, save } from '@tk/core';
+     import { startTask } from '@tk/core'; // adjust function name per command
+     import { withErrorHandler } from '../ui.ts';
+
+     export function startTask(
+       filePath: string,
+       id: string,
+       opts: { message?: string },
+       out = console.log,
+     ): void {
+       const file = load(filePath);
+       startTask(file, id, { message: opts.message });
+       save(filePath, file);
+       out(`Started ${id}`);
      }
 
      export function registerStart(program: Command): void {
@@ -467,43 +473,58 @@ export function startTaskCmd(filePath, id, opts, out = console.log) {
          .command('start <id>')
          .description('Mark a task as doing ([ ] → [>])')
          .option('-m, --message <msg>', 'custom log message')
-         .action(withErrorHandler((filePath, id: string, opts: { message?: string }) => {
-           startTask(filePath, id, opts)
-         }))
+         .action(
+           withErrorHandler((filePath, id: string, opts: { message?: string }) => {
+             startTask(filePath, id, opts);
+           }),
+         );
      }
      ```
+
      Pattern for `add`:
+
      ```ts
-     import { load, save, createTask, csvList } from '@tk/core'
+     import { load, save, createTask, csvList } from '@tk/core';
      // addTask calls load → createTask(file, title, opts) → save → out
      ```
+
      Pattern for `edit`:
+
      ```ts
-     import { load, save, editTask } from '@tk/core'
+     import { load, save, editTask } from '@tk/core';
      // editTask calls load → editTask(file, id, changes) → save → out
      ```
+
      Pattern for `delete`:
+
      ```ts
-     import { load, save, deleteTask } from '@tk/core'
+     import { load, save, deleteTask } from '@tk/core';
      ```
+
      Pattern for `log`:
+
      ```ts
-     import { load, save, addLogEntry } from '@tk/core'
+     import { load, save, addLogEntry } from '@tk/core';
      ```
+
      Pattern for `list`:
+
      ```ts
-     import { load, flatten, filterTasks, sortTasks, MARKER_FROM_STATUS } from '@tk/core'
+     import { load, flatten, filterTasks, sortTasks, MARKER_FROM_STATUS } from '@tk/core';
      // Keep chalk output formatting and JSON output in CLI
      ```
+
      Pattern for `search`, `next`: similar — use query functions from core, keep output formatting in CLI.
      Pattern for `show`, `tree`, `deps`: primarily output formatting — import store/types from `@tk/core`, keep rendering in CLI.
      Pattern for `plan`: import graph functions from `@tk/core`, keep chalk/DOT/Mermaid/JSON formatting in CLI.
      Pattern for `init`: trivial — import `load`, `save`, `TaskFile` from `@tk/core`.
+
   4. Update `commands.test.ts`:
      - Change `'../store.ts'`, `'../types.ts'`, `'../errors.ts'`, `'../ui.ts'` imports to `'@tk/core'`.
      - Command function imports (`addTask`, `startTask`, etc.) stay as `'./add.ts'` etc.
      - Some tests verify business logic through the CLI wrapper — these should still pass since wrapper delegates to core.
   5. Run `pnpm install` from root.
+
 - **Acceptance Criteria:**
   - `pnpm --filter tk typecheck` passes with zero errors.
   - `pnpm --filter tk test` passes with all tests green.

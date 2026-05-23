@@ -3,6 +3,7 @@
 ## Objective
 
 Add four capabilities to the TK CLI:
+
 1. **Variadic commands** — existing mutating commands accept multiple task IDs
 2. **Bulk operations** (`tk bulk`) — apply multiple changes (status + metadata + log) to one or more tasks in a single command
 3. **Export** (`tk export`) — serialize tasks to CSV or JSON
@@ -22,6 +23,7 @@ Add four capabilities to the TK CLI:
 ## Scope
 
 In scope:
+
 - 9 variadic command upgrades: `start`, `done`, `review`, `unblock`, `delete`, `edit`, `block` (option syntax), `cancel` (option syntax), `log` (option syntax)
 - `tk bulk <ids...>` with flags for status transitions, metadata changes, and log entries
 - `tk export [--format csv|json] [--output <file>]` with existing list filters
@@ -31,6 +33,7 @@ In scope:
 - Tests covering all new core functions, variadic command behavior, and CLI commands
 
 Out of scope:
+
 - Variadic `add` command (each task needs its own title, different pattern)
 - Pivot table or relational CSV output
 - Spreadsheet export (xlsx)
@@ -40,11 +43,11 @@ Out of scope:
 
 ## Breaking Changes (v0.1.0 — no published users)
 
-| Command | Old | New |
-|---------|-----|-----|
-| `block` | `tk block <id> <reason>` | `tk block <ids...> --reason <reason>` |
-| `cancel` | `tk cancel <id> [reason]` | `tk cancel <ids...> --reason <reason>` |
-| `log` | `tk log <id> <message>` | `tk log <ids...> --message <msg>` (also `-m`) |
+| Command  | Old                       | New                                           |
+| -------- | ------------------------- | --------------------------------------------- |
+| `block`  | `tk block <id> <reason>`  | `tk block <ids...> --reason <reason>`         |
+| `cancel` | `tk cancel <id> [reason]` | `tk cancel <ids...> --reason <reason>`        |
+| `log`    | `tk log <id> <message>`   | `tk log <ids...> --message <msg>` (also `-m`) |
 
 The `--message` flag on `log` uses `-m` as short form. The existing status commands (`start`, `done`, `review`, `unblock`) already use `-m, --message`.
 
@@ -143,6 +146,7 @@ log      -> JSON.stringify(task.log)
 ### Import upsert logic
 
 For each imported task:
+
 - If task.id exists in file: update that task's fields. Preserve subtasks.
 - If task.id doesn't exist: create new task with that ID. Attach to parent if found, else top-level + warning.
 - After all tasks placed: reconcile subtask nesting and dep references.
